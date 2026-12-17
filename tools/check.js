@@ -118,7 +118,7 @@ function checkIndex() {
 scan(".");
 console.log(scripts.length + " 个脚本语法通过");
 checkIndex();
-const tests = scripts.filter(file => /[\\/]tools[\\/](validate-levels|test-[\w-]+)\.js$/.test(file));
+const tests = scripts.filter(file => /(?:^|[\\/])tools[\\/](validate-levels|test-[\w-]+)\.js$/.test(file));
 for (const file of tests) {
     console.log("\n运行 " + file);
     const result = spawnSync(process.execPath, [file], { stdio: "inherit" });

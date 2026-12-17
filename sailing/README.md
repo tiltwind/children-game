@@ -125,8 +125,12 @@ sailing/
 ├── sailing.html               页面、HUD（风玫瑰 / 帆效环 / 横倾条 / 人位点）、五个 overlay
 ├── sailing.css                咖啡金主题、菜单三栏、HUD、结算星级、触屏按钮、响应式
 ├── config.js                  TUNE 全部手感参数 + 八关关卡表 + validateLevels 静态自检
+├── util.js                    角度、航向与距离计算
+├── state.js                   对局状态、存档、帆效和暂停判断
 ├── audio.js                   WebAudio 合成：海浪 / 风 / 事件音 / 五声 BGM，双开关
-├── game.js                    渲染（海面、岛、礁、船、尾迹）、物理、关卡流程、门禁限次接入、存档
+├── render.js                  海面、岛礁、船、尾迹与风玫瑰
+├── input.js                   调帆、转舵、触屏和菜单按钮
+├── game.js                    物理、关卡流程、HUD、共享模块接入和启动
 └── tools/validate-levels.js   与 game.js 同构的离线模拟器：自动航行跑八关，校验星级余量
 ```
 
@@ -137,7 +141,7 @@ sailing/
 
 ## 验收记录
 
-- `node --check game.js`、`node --check config.js`、`node --check audio.js` 全部通过；
+- 在仓库根目录运行 `node tools/check.js` 检查全部脚本和模块装配；
 - `node tools/validate-levels.js` 退出码 0，八关自动航行余量 +23%~+44%，0 撞礁；
 - 浏览器实测：渲染、拖拽调帆、键盘 ←/→ 与 W/S、`Q`/`E` 打舵与松手回正、抢风换舷、阵风横倾、撞礁、
   L8 对手进度、单关结算三星与按钮、局间门禁答题、限次计数均正常，无 console 报错；

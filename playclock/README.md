@@ -65,6 +65,8 @@ window.PlayClock.status();
 // { playedMs, breakRemainingMs, breaking, playLimitMs, breakMs }
 ```
 
+在仓库根目录运行 `node tools/test-shared.js`，使用模拟时钟检查计时条件、休息时长、输入拦截与跨标签同步。
+
 ## 徽标
 
 左下角常驻「⏳ 还能玩 29:59」，最后 5 分钟变暖橙，最后 1 分钟轻微闪烁；休息时变成「🌙 休息 09:59」。徽标位于门禁徽标上方，互不遮挡。

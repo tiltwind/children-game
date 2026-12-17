@@ -17,7 +17,7 @@
 | 游戏 id | 新游戏与目录同名（键盘探险沿用 `typing-game/` 和 ID `typing`），且必须与 `index.html` 的 `data-game`、`limit/limit.js` 的 `GAMES`、封面文件名三者一致 |
 | 文件名 | **只用英文（ASCII）字符**，一律小写短横线，禁止中文文件名；新增文件不得带中文、空格、大写 |
 | 主页面 | `<id>.html`（如 `zombie-defense/zombie-defense.html`） |
-| 分模块 | `config.js` `util.js` `audio.js` `assets.js` `entities.js` `world.js` `render.js` `hud.js` `ui.js` `game.js` `app.js` |
+| 分模块 | `config.js` `util.js` `state.js` `audio.js` `assets.js` `entities.js` `world.js` `render.js` `input.js` `hud.js` `ui.js` `game.js` `app.js` |
 | 样式 | 单页一份 `<game>.css`；组件样式进 `css/`（如 `twenty-four/css/board.css`） |
 | 工具脚本 | `tools/` 下，Node 校验用 `validate-levels.js` / `test-*.js`，新增素材处理脚本用 `prepare-*.py` |
 | 中间产物 | `_work/`（各自游戏内）或根目录 `_*`，不提交 |
@@ -29,7 +29,7 @@
 - **ES5 为主**：现网大量使用 `var`、`function`、字符串拼接；新代码可局部用 `let`/`const` 与箭头函数，但**不要在同一文件里混两种范式**，也不要引入 `class` 字段、可选链等高阶语法。
 - **事件总线而非直接互调**：`world.on("sun", fn)`、`gate:lock` 这类自定义事件优先。
 - **数值集中**：所有可调参数（速度、血量、冷却、像素尺寸、关卡表）放 `config.js` 或文件顶部常量，不散落在渲染与逻辑里。
-- **渲染只读**：`render.js` 不修改游戏状态；`world.js` 是唯一权威状态源。
+- **渲染只读**：`render.js` 不修改游戏状态；`world.js` 或 `state.js` 统一持有游戏状态。
 - **注释标「为什么」**：如 `// 门禁打开时按 Esc 不能关闭，只能解题或换题`，不写「这里是循环」这类废话。
 
 ## 4. 视觉规范

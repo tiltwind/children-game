@@ -191,7 +191,11 @@ node planet-merge/tools/simulate.js 8 60     # 只跑第 8 关 60 局
 | `planet-merge.html` | 页面骨架：HUD、星核面板、主菜单、结算 |
 | `planet-merge.css` | 咖啡金主题、HUD、星核面板、关卡卡片、移动端 |
 | `config.js` | 全部数值 + 八关节点网络（`N(x,y,归属,驻军,等级)` + `links`）+ 数学层显示口径（`MATH.capSegments`） |
-| `game.js` | 世界 / 星核 / 舰队 / AI / 渲染 / 输入 / HUD，单一全局挂 `window.PLANET` |
+| `util.js` | 距离与颜色计算 |
+| `state.js` | 对局状态、世界引用、存档与星核查询 |
+| `render.js` | 星域、航道、星核、舰队和特效绘制 |
+| `input.js` | 方向、选中、投送和面板事件 |
+| `game.js` | 世界模拟、星核、舰队、AI、HUD 与启动。模块共用 `window.PLANET` |
 | `audio.js` | WebAudio 合成音效（无外部音频文件） |
 | `tools/validate-levels.js` | 关卡静态校验 |
 | `tools/simulate.js` | 星域经营离线模拟 |

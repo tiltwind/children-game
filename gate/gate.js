@@ -236,11 +236,13 @@
     return st.pending === true;
   };
 
-  Gate.prototype._saveState = function () {
+  Gate.prototype._saveState = function (answered) {
     if (!this._storeEnabled) return;
     var all = this._readStore();
     all.v = 1;
     var st = all.games[this.gameId] || {};
+    // 旧标签页的普通进度不能覆盖同一游戏正在等待的题目。
+    if (st.pending && !answered && (!this.locked || this._passing)) return;
     st.seconds = Math.round(this.seconds * 10) / 10;
     st.passed = this.passed;
     st.opens = this.opens;
@@ -253,7 +255,7 @@
     if (st.pending) {
       // 记一条全局待通过，其它游戏页读到也会拦
       all.pending = { game: this.gameId, challenge: st.challenge, at: st.at };
-    } else if (all.pending) {
+    } else if (answered && all.pending) {
       // 这次已经答对：全站的待通过一起清掉，避免在别的页面被二次拦下
       delete all.pending;
       var ids = Object.keys(all.games);
@@ -673,7 +675,7 @@
 
     var self = this;
     clearTimeout(this._closeTimer);
-    this._saveState(); // 已通过：pending 落成 false，刷新后不再弹
+    this._saveState(true); // 已通过：pending 落成 false，刷新后不再弹
     this._closeTimer = setTimeout(function () {
       self.close();
     }, this.options.unlockDelay);
@@ -700,7 +702,7 @@
 
     this.seconds = 0;
     this._updateBadge(true);
-    this._saveState(); // 重新开始 5 分钟计时，同时把待通过状态清掉
+    this._saveState(); // 重新开始计时，不影响其他页面刚打开的题目
 
     if (this.options.onUnlock) this.options.onUnlock();
     document.dispatchEvent(new CustomEvent("gate:unlock"));

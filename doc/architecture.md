@@ -9,7 +9,7 @@ index.html / index.css                 ← 索引层：只做导航与规则展�
 covers/*.jpg                           ← 索引资源：卡片封面
 gate/  limit/  playclock/              ← 共享层：横向被所有游戏引用
 <game>/                                 ← 游戏层：每个游戏自成一个独立单元
-tools/check.js  <game>/tools/          ← 开发层：全站检查与游戏专项工具
+tools/          <game>/tools/          ← 开发层：全站检查与游戏专项工具
 ```
 
 依赖方向是**单向**的：
@@ -24,15 +24,30 @@ tools/check.js  <game>/tools/          ← 开发层：全站检查与游戏专�
 
 | 形态 | 代表 | 特征 |
 | --- | --- | --- |
-| 单脚本 | `1024/`、`zombie-defense/`、`racing/` | 同目录的 HTML 负责装配，CSS 负责样式，JS 通过立即执行函数隔离游戏状态 |
-| 分模块 | `pvz/` `gun-game/` `typing-game/` `twenty-four/` `sailing/` | `config → util → audio → assets → entities → world → render → ui → game → app` 顺序加载，全部挂在一个 `window.XXX` 命名空间下（`sailing/` 精简为 `config → audio → game`） |
+| 单脚本 | `1024/`、`english/` | HTML 负责装配，CSS 负责样式，JS 通过立即执行函数隔离游戏状态 |
+| 分模块 | `pvz/`、`gun-game/`、`racing/`、`sailing/` 等 | 按页面底部的脚本顺序加载，用各自的全局命名空间连接模块 |
 
-分模块形态的固定约定：
+### 画布游戏的模块边界
 
-1. **脚本顺序即依赖顺序**，全部写在页面底部，不用 `defer`/`async`，不用 ESM。
-2. **单一全局命名空间**（`window.PVZ`、`window.GG`、`window.TF24`、`window.PoemData`、`window.SAIL`），跨文件通信走它，不散落全局变量。
-3. `config.js` 只放数值与关卡表；`render.js` 只读状态、不改逻辑；`world.js` 是唯一权威状态。
-4. 需要外部工具（校验、批处理）时放 `tools/`，用 Node/Python 直接跑，不进入页面。
+| 目录 | 命名空间 | 启动脚本 |
+| --- | --- | --- |
+| `zombie-defense/` | `window.Defense` | `zombie-defense.js` |
+| `racing/` | `window.Racing` | `racing.js` |
+| `plane/` | `window.Plane` | `plane.js` |
+| `sailing/` | `window.SAIL` | `game.js` |
+| `planet-merge/` | `window.PLANET` | `game.js` |
+
+这些页面的游戏脚本按以下顺序加载，使用普通脚本和严格模式，不用 `async`、`defer` 或 ESM。
+
+1. `config.js` 给出尺寸、数值与关卡或配色数据。碧海扬帆和星球吞噬的离线校验器也读取此文件。
+2. `util.js` 提供计算和辅助函数。钢铁防线的少量公共函数放在 `state.js`，省略此层。
+3. `state.js` 持有运行状态、存档和查询方法。重开时会替换的数组和世界对象通过 `State` 访问，避免保留旧引用。
+4. `audio.js` 管理合成音效与音频设备。
+5. `render.js` 暴露 `Render.canvas` 和 `Render.render()`，读取游戏状态并维护绘制缓存。胜负、得分和计时由游戏逻辑更新。
+6. `input.js` 暴露 `Input.bindEvents(actions)`，绑定键鼠、指针和按钮。启动脚本传入开局、暂停等回调。
+7. 启动脚本组织关卡流程、模拟更新、HUD、共享模块接入与主循环。调试接口沿用各自游戏的约定。
+
+其他已有游戏按各自页面和 README 组织模块。开发工具放在 `tools/`，不进入游戏页面。
 
 ## 3. 页面装配顺序（以游戏页为准）
 
@@ -95,6 +110,6 @@ tools/check.js  <game>/tools/          ← 开发层：全站检查与游戏专�
 
 ## 6. 开发层文件
 
-`tools/check.js` 从首页读取入口，用 `GameLimit.all()` 核对登记信息，检查页面资源后运行各游戏的专项测试。检查工具不会被网页加载，也不生成运行时文件。用法和覆盖范围见 [quality.md](quality.md)。
+`tools/check.js` 从首页读取入口，用 `GameLimit.all()` 核对登记信息，检查页面资源后运行根目录和各游戏的专项测试。检查工具不会被网页加载，也不生成运行时文件。用法和覆盖范围见 [quality.md](quality.md)。
 
 保留已有页面路径，门禁按路径区分进度。键盘探险沿用 `typing-game/typing.html`，限次 ID 和封面名使用 `typing`。

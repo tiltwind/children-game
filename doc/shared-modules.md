@@ -59,6 +59,8 @@ function frame(ts) {
 | `storage` / `storageKey` / `game` | `true` / `"shutu.gate.v1"` / 页面路径 | 存档开关、键名、分档标识 |
 | `onLock` / `onUnlock` / `onOpen` / `onPass` / `onSkip` | — | 生命周期回调 |
 
+只有题型调用 `api.pass()` 通过时才清除全站待答题标记。其他标签页保存进度、旧题延时关闭均不能清除新题。
+
 ### 实例与全局
 
 - 实例：`tick(dt)`、`openNow()`、`skipPuzzle()`、`describe()`、`clearState()`、`destroy()`；属性 `passed` `opens` `locked` `seconds` `challengeId`。
