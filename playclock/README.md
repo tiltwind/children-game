@@ -27,7 +27,7 @@ playclock/
 <script src="playclock/playclock.js" data-count="off"></script>
 ```
 
-已接入：俄罗斯方块、枪战、草坪守卫战、键盘探险、24 点、合集首页。
+合集首页及全部游戏均已接入，详见[接入矩阵](../doc/shared-modules.md)。
 
 ## 规则与存档
 

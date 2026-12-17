@@ -6,7 +6,7 @@
 
 - **纯静态**：双击 HTML 就能跑；不引入 npm、打包器、ESM、TypeScript、外部 UI 框架。
 - **可离线**：音效一律 WebAudio 现场合成，不依赖音频文件（`twenty-four/assets/bgm.m4a` 是唯一历史例外）。
-- **不新增第三方 CDN**：现有 `zombie-defense` 引了 `miaoda.feishu.cn` 的字体样式，属既有实现；新页面用系统字体栈。
+- **不新增第三方 CDN**：字体使用本地系统字体栈。
 - **中文注释、中文字面文案**；程序主体保持英文标识符。
 
 ## 2. 文件与命名
@@ -14,12 +14,12 @@
 | 对象 | 约定 |
 | --- | --- |
 | 游戏目录 | 小写短横线：`gun-game/`、`typing-game/`、`twenty-four/` |
-| 游戏 id | 与目录同名，且必须与 `index.html` 的 `data-game`、`limit/limit.js` 的 `GAMES`、封面文件名三者一致 |
+| 游戏 id | 新游戏与目录同名（键盘探险沿用 `typing-game/` 和 ID `typing`），且必须与 `index.html` 的 `data-game`、`limit/limit.js` 的 `GAMES`、封面文件名三者一致 |
 | 文件名 | **只用英文（ASCII）字符**，一律小写短横线，禁止中文文件名；新增文件不得带中文、空格、大写 |
 | 主页面 | `<id>.html`（如 `zombie-defense/zombie-defense.html`） |
 | 分模块 | `config.js` `util.js` `audio.js` `assets.js` `entities.js` `world.js` `render.js` `hud.js` `ui.js` `game.js` `app.js` |
 | 样式 | 单页一份 `<game>.css`；组件样式进 `css/`（如 `twenty-four/css/board.css`） |
-| 工具脚本 | `tools/` 下，Node 校验用 `validate-levels.js` / `test-*.js`，素材处理用 `prepare_*.py` |
+| 工具脚本 | `tools/` 下，Node 校验用 `validate-levels.js` / `test-*.js`，新增素材处理脚本用 `prepare-*.py` |
 | 中间产物 | `_work/`（各自游戏内）或根目录 `_*`，不提交 |
 
 ## 3. 代码风格
@@ -86,3 +86,4 @@
 - [ ] `limit/limit.js` 的 `GAMES` 登记中文名
 - [ ] 根目录 `AGENTS.md` 游戏表、`doc/` 相关表格同步
 - [ ] 写 `README.md`（玩法、操作、目录、存档、调试参数）
+- [ ] 运行 `node tools/check.js`

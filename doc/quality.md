@@ -2,21 +2,15 @@
 
 > 上层索引见 [../AGENTS.md](../AGENTS.md)。改完任何游戏或共享模块，至少跑一遍对应的最低档自检。
 
-## 1. 最低档：语法检查
+## 1. 全站检查
 
-```bash
-cd /Users/tiltwind/workspace/shutu
+在仓库根目录运行 `node tools/check.js`（建议 Node.js 18 以上，无需安装依赖）。检查失败时进程返回非零状态。
 
-node --check gate/gate.js
-node --check limit/limit.js
-node --check playclock/playclock.js
-node --check racing/racing.js
-node --check plane/plane.js
-node --check poem/poem.js
-node --check tetris/tetris-script.js
-```
+1. 编译检查各目录的独立 JS，跳过以点或下划线开头的开发文件和目录。只检查语法，不启动游戏。
+2. 对照 `GameLimit.all()` 检查静态首页卡片的 ID、编号、名称、入口、封面及页头和页脚总数。逐页检查 HTML 直接引用的本地资源、限次 ID、计时开关、已引用题型的数据依赖以及门禁引擎与题型的加载顺序。
+3. 依次执行各游戏 `tools/` 下的 `validate-levels.js` 和 `test-*.js`。生成脚本、数值模拟和浏览器自检单独运行。
 
-分模块的游戏逐个 `node --check` 对应 `js/*.js`；单文件 HTML（`zombie-defense`）用 `node --check` 跑不了，改用 `node _build_zombie/check.js` 或无头浏览器渲染。
+单文件可用 `node --check racing/racing.js`。静态检查不覆盖动态资源、CSS 内部链接、实际绘制和交互，仍需按第 4 节验收。
 
 ## 2. 专项校验脚本
 
@@ -25,7 +19,7 @@ node --check tetris/tetris-script.js
 | `node gun-game/tools/validate-levels.js` | 8 关房间/走廊连通、敌人与终端是否落在可行走格、撤离点与波次点存在 |
 | `node twenty-four/tools/test-core.js` | 24 点求解、判重、六模式出题约束、种子复现、算式校验、提示 |
 | `node typing-game/tools/validate-levels.js` | 键盘探险 10 章 50 关的关卡表合法性 |
-| `node _build_zombie/check.js` | 钢铁防线单文件构建产物的渲染 / 结构自检 |
+| `node gun-game/tools/test-ai.js` | 敌人追击、绕墙与朝向 |
 | `node sailing/tools/validate-levels.js` | 碧海扬帆八关：用与 `game.js` 同构的物理模型自动航行，校验可达性、0 撞礁与星级余量（改 `SAIL.TUNE` / `par` 后必跑） |
 | `node idiom-chain/tools/validate-levels.js` | 成语接龙 100 关 800 题：题型配额、800 答案唯一、补字无第二解、缺口/长龙恰好 1 个双接、长龙每环相接 |
 | `node planet-merge/tools/validate-levels.js` | 星球吞噬八关：星核在域内且不重叠、航道连通、每家 AI 有老家、驻军不超上限、par/par2 关系 |
@@ -33,8 +27,8 @@ node --check tetris/tetris-script.js
 
 浏览器自检页（直接打开）：
 
-- `twenty-four/tools/ui-test.html`：棋盘、自动排列、题型注册、随机换题、两种题型通过流程，53 项断言。
-- `_test-gate-persist.html`：3 秒自动弹门禁，**不答题直接刷新**，门禁应立刻重新出现（验证防绕过）。
+- `twenty-four/tools/ui-test.html`：棋盘、自动排列、题型注册、随机换题、两种题型通过流程。
+- `tetris/tetris.html?tf24demo=1`：弹题后不答题，移除查询参数重新进入同一页，门禁应立刻重新出现（验证防绕过）。
 
 ## 3. 调试参数
 
@@ -105,15 +99,11 @@ node --check tetris/tetris-script.js
   --window-size=1280,720 "http://127.0.0.1:8123/racing/racing.html?autostart=1&warp=20"
 ```
 
-`_build_zombie/shot*.html` 里保留了可直接复用的截图宿主页写法。
+钢铁防线开局后检查休息期间能量值保持不变，休息结束后继续增长。手动暂停后再经历一次休息，应仍停留在暂停界面。
 
 ## 6. 已知缺口
 
 | 位置 | 现状 | 建议 |
 | --- | --- | --- |
-| `zombie-defense/zombie-defense.html` | 已接 gate + limit，**未接 playclock** | 按 [shared-modules.md](shared-modules.md) 第 3 节补齐，并监听休息事件暂停 |
-| `tetris/README.md`、`limit/README.md` | 空文件 | 补玩法 / API 说明，或删除避免误导 |
-| `https:/github.com/...` | URL 被当路径误建的目录 | 确认无用后删除（`https:/*` 已被忽略） |
-| `_build_zombie/` | 生成工作区，含 700KB+ 截图 | 可整体移出仓库或保留但确认被忽略 |
-| 首页页脚 | 硬编码「共 13 个游戏」 | 新增游戏时手动改，或改为由卡片数量生成 |
+| 首页规则与页脚 | 游戏总数写在 HTML 中 | 增删卡片后同步更新并运行全站检查 |
 | `idiom-chain/data/core.js` | 1,000 条核心释义为字典清洗 + 儿童版修补，尚未逐条人工复核 | 正式发行前抽审 / 全审，重点看成语典故与成人化表述 |

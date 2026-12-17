@@ -1,0 +1,164 @@
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#05080b;font-family:"Noto Sans SC",-apple-system,"PingFang SC",sans-serif;color:#e9f1f5}
+#stage{position:fixed;inset:0;display:grid;place-items:center;background:
+  radial-gradient(ellipse at 50% 40%,#0c1219 0%,#05080b 70%)}
+#frame{position:absolute;left:50%;top:50%;width:1280px;height:720px;transform-origin:50% 50%;
+  overflow:hidden;background:#070b10;
+  box-shadow:0 0 0 1px rgba(255,181,69,.12),0 30px 90px rgba(0,0,0,.85)}
+#cv{position:absolute;inset:0;width:1280px;height:720px;display:block;cursor:crosshair}
+.num{font-family:"Barlow Condensed","Noto Sans SC",sans-serif;font-weight:600;font-variant-numeric:tabular-nums}
+:root{
+  --amber:#ffb545; --amber-soft:rgba(255,181,69,.18);
+  --cyan:#7fe3ff; --red:#ff5c4d; --steel:#0e151b;
+}
+
+/* ========== 顶部 HUD ========== */
+.hud{position:absolute;left:0;top:0;width:100%;height:152px;pointer-events:none;
+  background:linear-gradient(180deg,rgba(5,9,13,.97) 0%,rgba(5,9,13,.88) 42%,rgba(5,9,13,.42) 74%,rgba(5,9,13,0) 100%)}
+.hud-lv{position:absolute;left:22px;top:14px;display:flex;align-items:center;gap:12px}
+.lv-badge{width:52px;height:52px;border:1px solid rgba(255,181,69,.6);display:grid;place-items:center;
+  font-family:"Barlow Condensed",sans-serif;font-size:30px;font-weight:700;color:var(--amber);
+  background:linear-gradient(160deg,rgba(255,181,69,.16),rgba(255,181,69,.02));
+  clip-path:polygon(0 0,100% 0,100% 74%,74% 100%,0 100%)}
+.lv-meta .lv-name{font-size:20px;font-weight:700;letter-spacing:1px;line-height:1.15}
+.lv-meta .lv-sub{font-size:11px;color:#7d94a2;letter-spacing:2.5px;margin-top:3px}
+.pips{display:flex;gap:5px;margin-top:8px}
+.pip{width:22px;height:4px;background:rgba(255,255,255,.13);transition:background .2s,box-shadow .2s}
+.pip.done{background:var(--amber);box-shadow:0 0 8px rgba(255,181,69,.55)}
+
+.hud-energy{position:absolute;left:50%;top:16px;transform:translateX(-50%);width:300px}
+.en-row{display:flex;align-items:baseline;justify-content:center;gap:8px}
+.en-num{font-size:38px;color:#fff;line-height:1;text-shadow:0 0 18px rgba(127,227,255,.45)}
+.en-label{font-size:11px;letter-spacing:3px;color:#7fe3ff}
+.en-bar{margin-top:8px;height:7px;background:rgba(255,255,255,.08);position:relative;overflow:hidden}
+.en-fill{position:absolute;inset:0;width:0%;background:linear-gradient(90deg,#2b6f8a,#7fe3ff);
+  box-shadow:0 0 14px rgba(127,227,255,.6);transition:width .12s linear}
+.en-ticks{position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 29px,rgba(0,0,0,.55) 29px 30px)}
+
+.hud-right{position:absolute;right:22px;top:14px;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.hp-box{display:flex;align-items:center;gap:10px}
+.hp-txt{font-size:12px;letter-spacing:2px;color:#a9bcc7}
+.hp-txt b{font-family:"Barlow Condensed",sans-serif;font-size:22px;color:#fff;font-weight:700}
+.hp-bar{width:180px;height:12px;background:rgba(255,255,255,.09);position:relative;overflow:hidden;
+  clip-path:polygon(0 0,100% 0,96% 100%,0 100%)}
+.hp-fill{position:absolute;inset:0;width:100%;background:linear-gradient(90deg,#ff5c4d,#ffb545);
+  box-shadow:0 0 14px rgba(255,120,90,.5);transition:width .18s}
+.btns{display:flex;gap:8px;pointer-events:auto}
+.icon-btn{width:38px;height:32px;border:1px solid rgba(255,255,255,.16);background:rgba(14,21,27,.85);
+  color:#c3d3dd;cursor:pointer;display:grid;place-items:center;font-size:15px;transition:.15s}
+.icon-btn:hover{border-color:var(--amber);color:var(--amber)}
+.icon-btn.on{border-color:var(--amber);color:var(--amber);background:rgba(255,181,69,.12)}
+
+/* ========== 战术道具栏 ========== */
+.slow-chip{display:flex;align-items:center;gap:6px;font-size:10.5px;letter-spacing:1.4px;color:#9fc4d2;
+  border:1px solid rgba(127,227,255,.2);background:rgba(127,227,255,.07);padding:2px 8px}
+.slow-chip b{font-family:"Barlow Condensed",sans-serif;font-size:14px;color:#7fe3ff;font-weight:700}
+.tools{display:flex;gap:6px;pointer-events:auto}
+.tool{position:relative;height:32px;padding:0 30px 0 9px;border:1px solid rgba(140,165,180,.3);
+  background:rgba(9,14,19,.97);color:#c7d8e2;font-family:inherit;font-size:11.5px;box-shadow:0 2px 10px rgba(0,0,0,.45);letter-spacing:1px;
+  cursor:pointer;display:flex;align-items:center;gap:6px;transition:.15s;white-space:nowrap}
+.tool .t-ico{width:14px;height:14px;display:grid;place-items:center;color:var(--amber);flex:0 0 14px}
+.tool .t-badge{position:absolute;right:6px;top:50%;transform:translateY(-50%);
+  font-family:"Barlow Condensed",sans-serif;font-size:14px;font-weight:700;color:#7fe3ff}
+.tool:hover{border-color:var(--amber);color:#fff}
+.tool.on{border-color:var(--amber);background:rgba(255,181,69,.16);box-shadow:0 0 16px rgba(255,181,69,.3);color:#fff}
+.tool.no{opacity:.4;cursor:not-allowed}
+.tool.no .t-badge{color:#ff7a5c}
+
+/* ========== 底部士兵栏 ========== */
+.dock{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:12px;align-items:flex-end}
+.card{position:relative;width:154px;height:98px;border:1px solid rgba(140,165,180,.28);
+  background:linear-gradient(180deg,rgba(20,29,37,.96),rgba(8,12,16,.97));
+  cursor:pointer;padding:10px 10px 8px;overflow:hidden;transition:transform .12s,border-color .15s,box-shadow .15s}
+.card:before{content:"";position:absolute;left:0;top:0;width:3px;height:100%;background:var(--ac);opacity:.55}
+.card:hover{transform:translateY(-4px);border-color:rgba(255,181,69,.6)}
+.card.sel{border-color:var(--amber);box-shadow:0 0 0 1px var(--amber),0 0 26px rgba(255,181,69,.28);transform:translateY(-6px)}
+.card.no{opacity:.42;cursor:not-allowed;filter:saturate(.35)}
+.card-top{display:flex;align-items:center;gap:8px}
+.card-ico{width:44px;height:44px;flex:0 0 44px;display:grid;place-items:center;
+  border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03)}
+.card-name{font-size:14px;font-weight:700;line-height:1.1;letter-spacing:.5px}
+.card-en{font-family:"Barlow Condensed",sans-serif;font-size:10px;letter-spacing:1.8px;color:#7d94a2;margin-top:2px}
+.card-desc{font-size:10.5px;color:#93a8b4;line-height:1.35;margin-top:7px;height:28px;overflow:hidden}
+.cost{position:absolute;right:8px;bottom:7px;font-family:"Barlow Condensed",sans-serif;
+  font-size:19px;font-weight:700;color:var(--cyan);display:flex;align-items:center;gap:3px}
+.cost svg{width:12px;height:12px;opacity:.85}
+.card-key{position:absolute;left:10px;bottom:8px;font-family:"Barlow Condensed",sans-serif;font-size:11px;
+  color:#5d7280;letter-spacing:1px}
+.hint{position:absolute;left:50%;bottom:124px;transform:translateX(-50%);font-size:12px;color:#8ba0ad;
+  letter-spacing:1px;white-space:nowrap;transition:opacity .4s;pointer-events:none}
+.hint b{color:var(--amber)}
+
+/* ========== 防线崩塌提示 ========== */
+.breach-banner{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);z-index:4;
+  padding:7px 20px;font-size:13.5px;letter-spacing:2px;color:#ffd8d0;white-space:nowrap;
+  background:linear-gradient(90deg,rgba(120,16,26,0),rgba(120,16,26,.88),rgba(120,16,26,0));
+  border-top:1px solid rgba(255,92,77,.45);border-bottom:1px solid rgba(255,92,77,.45);
+  opacity:0;transition:opacity .25s;pointer-events:none;animation:breachPulse 1.4s ease-in-out infinite}
+.breach-banner.show{opacity:1}
+@keyframes breachPulse{0%,100%{color:#ffd8d0}50%{color:#ff8a76}}
+
+/* ========== BOSS 血条 ========== */
+.bossbar{position:absolute;left:50%;top:96px;transform:translateX(-50%);width:520px;opacity:0;transition:opacity .3s;pointer-events:none}
+.bossbar.show{opacity:1}
+.bossbar .bs-label{display:flex;justify-content:space-between;font-size:11px;letter-spacing:2px;color:#ff8a76;margin-bottom:5px}
+.bossbar .bs-track{height:10px;background:rgba(0,0,0,.6);border:1px solid rgba(255,92,77,.45);position:relative;overflow:hidden}
+.bossbar .bs-fill{position:absolute;inset:0;width:100%;background:linear-gradient(90deg,#7a1020,#ff5c4d,#ffb545);box-shadow:0 0 18px rgba(255,92,77,.6)}
+
+/* ========== 遮罩面板 ========== */
+.overlay{position:absolute;inset:0;display:none;place-items:center;z-index:5;
+  background:radial-gradient(ellipse at 50% 45%,rgba(6,10,14,.82),rgba(3,5,8,.97))}
+.overlay.show{display:grid}
+.panel{width:1000px;max-width:94%;padding:34px 38px 30px;position:relative;
+  background:linear-gradient(180deg,rgba(13,20,26,.96),rgba(7,11,15,.97));
+  border:1px solid rgba(255,181,69,.22);
+  box-shadow:0 0 0 1px rgba(0,0,0,.6),0 0 80px rgba(0,0,0,.8) inset}
+.panel:before,.panel:after{content:"";position:absolute;width:54px;height:54px;border:1px solid rgba(255,181,69,.55)}
+.panel:before{left:-1px;top:-1px;border-right:0;border-bottom:0}
+.panel:after{right:-1px;bottom:-1px;border-left:0;border-top:0}
+.p-title{font-size:34px;font-weight:700;letter-spacing:6px;line-height:1.1}
+.p-title .thin{font-weight:400;letter-spacing:2px;color:#8ea4b1;font-size:15px;display:block;margin-top:8px}
+.p-rule{height:1px;background:linear-gradient(90deg,rgba(255,181,69,.6),rgba(255,181,69,0));margin:18px 0 22px}
+
+.levels{display:grid;grid-template-columns:repeat(4,1fr);gap:11px}
+.lcard{position:relative;height:158px;border:1px solid rgba(150,170,185,.22);cursor:pointer;overflow:hidden;
+  background:#0a0f14;transition:transform .15s,border-color .15s,box-shadow .15s}
+.lcard:hover{transform:translateY(-5px);border-color:var(--amber);box-shadow:0 10px 28px rgba(0,0,0,.6)}
+.lcard .lc-bg{position:absolute;inset:0;opacity:.75}
+.lcard .lc-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(2,5,8,.55),rgba(2,5,8,.12) 34%,rgba(2,5,8,.9) 78%)}
+.lcard .lc-idx{position:absolute;left:8px;top:8px;font-family:"Barlow Condensed",sans-serif;font-size:12px;padding:1px 6px;
+  background:rgba(4,8,12,.62);border:1px solid rgba(150,170,185,.25);
+  letter-spacing:2px;color:rgba(255,255,255,.55)}
+.lcard .lc-name{position:absolute;left:12px;right:12px;bottom:40px;font-size:18px;font-weight:700;line-height:1.15;letter-spacing:.5px;
+  text-shadow:0 2px 10px rgba(0,0,0,.95)}
+.lcard .lc-sub{position:absolute;left:12px;right:12px;bottom:18px;font-size:10px;letter-spacing:1.2px;color:#a8bcc7;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 4px rgba(0,0,0,.9)}
+.lcard .lc-pv{position:absolute;inset:0;width:100%;height:100%}
+body.in-menu .hud{opacity:0;pointer-events:none}
+body.in-menu .dock{opacity:0;pointer-events:none}
+#hud,.dock,.hud{transition:opacity .35s ease}
+body.in-menu #hint{opacity:0}
+.lcard .lc-clear{position:absolute;right:10px;top:8px;font-size:10px;letter-spacing:1px;color:var(--amber);
+  border:1px solid rgba(255,181,69,.5);padding:2px 6px}
+.lcard.boss .lc-name{color:#ffb3a0;text-shadow:0 0 14px rgba(255,70,40,.55),0 2px 10px #000}
+
+.p-foot{display:flex;justify-content:space-between;align-items:flex-end;margin-top:24px;gap:20px}
+.tips{font-size:12px;color:#8298a5;line-height:1.9;letter-spacing:.5px}
+.tips span{color:var(--amber)}
+.btn{font-family:"Noto Sans SC",sans-serif;font-size:15px;letter-spacing:3px;font-weight:700;
+  padding:13px 30px;border:1px solid rgba(255,181,69,.65);color:var(--amber);
+  background:linear-gradient(180deg,rgba(255,181,69,.16),rgba(255,181,69,.04));cursor:pointer;transition:.15s}
+.btn:hover{background:rgba(255,181,69,.24);box-shadow:0 0 22px rgba(255,181,69,.3)}
+.btn.ghost{border-color:rgba(150,170,185,.4);color:#bdccd5;background:rgba(255,255,255,.03)}
+.btn.ghost:hover{border-color:#9fb4c0;box-shadow:none}
+
+.result{display:none}
+.result.show{display:block}
+.res-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:rgba(255,255,255,.1);margin:6px 0 24px}
+.res-cell{background:#0a1015;padding:16px 14px}
+.res-cell .k{font-size:10.5px;letter-spacing:2px;color:#8298a5}
+.res-cell .v{font-family:"Barlow Condensed",sans-serif;font-size:30px;font-weight:700;color:#fff;margin-top:6px;line-height:1}
+
+.toast{position:absolute;left:50%;top:140px;transform:translateX(-50%);padding:8px 20px;
+  background:rgba(255,92,77,.14);border:1px solid rgba(255,92,77,.55);color:#ffb3a8;font-size:13px;
+  letter-spacing:2px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}

@@ -9,7 +9,7 @@ index.html / index.css                 ← 索引层：只做导航与规则展�
 covers/*.jpg                           ← 索引资源：卡片封面
 gate/  limit/  playclock/              ← 共享层：横向被所有游戏引用
 <game>/                                 ← 游戏层：每个游戏自成一个独立单元
-_build_zombie/  _test-*.html           ← 开发层：生成工作区与自检页，不对外
+tools/check.js  <game>/tools/          ← 开发层：全站检查与游戏专项工具
 ```
 
 依赖方向是**单向**的：
@@ -24,7 +24,7 @@ _build_zombie/  _test-*.html           ← 开发层：生成工作区与自检�
 
 | 形态 | 代表 | 特征 |
 | --- | --- | --- |
-| 单文件 | `zombie-defense/zombie-defense.html`（≈100 KB，内联 CSS/JS） | 便于整份拷走、分享；但改动定位难，搜索靠关键字 |
+| 单脚本 | `1024/`、`zombie-defense/`、`racing/` | 同目录的 HTML 负责装配，CSS 负责样式，JS 通过立即执行函数隔离游戏状态 |
 | 分模块 | `pvz/` `gun-game/` `typing-game/` `twenty-four/` `sailing/` | `config → util → audio → assets → entities → world → render → ui → game → app` 顺序加载，全部挂在一个 `window.XXX` 命名空间下（`sailing/` 精简为 `config → audio → game`） |
 
 分模块形态的固定约定：
@@ -67,7 +67,7 @@ _build_zombie/  _test-*.html           ← 开发层：生成工作区与自检�
 | 键 | 归属 | 内容 |
 | --- | --- | --- |
 | `shutu.playclock.v1` | 共享 | `day`、`playedMs`、`breakUntil` |
-| `shutu.limit.v2` | 共享 | `round`、`games.<id>.plays`（本轮次数） |
+| `shutu.limit.v2` | 共享 | `round`、`games.<id>`（本轮次数） |
 | `shutu.gate.v1` | 共享 | 按页面路径分档的计时 / `passed` / `pending`，以及全站 `pending` |
 | `shutu.gun-game.v2`(+`.mute`) | 游戏 | 信用点、评级、解锁、强化 |
 | `shutu.racing.v1`(+`.mute.v1`) | 游戏 | `best`、`stars`、`unlocked`、`car`、`surface` |
@@ -78,6 +78,9 @@ _build_zombie/  _test-*.html           ← 开发层：生成工作区与自检�
 | `shutu.english.v1` | 游戏 | 八关进度：`levels.<id>.{best, stars, plays}` |
 | `shutu.sailing.v1` / `.mute.v1` / `.music.v1` | 游戏 | `stars`、`best`（各关最佳用时）、`assist`（帆角提示开关）/ 音效 / BGM |
 | `shutu.idiom.v1` / `shutu.idiom.settings.v1` | 游戏 | 100 关进度、星级、已学成语、1/3/7 天错题复习、徽章、冲刺最好成绩 / 音效与朗读开关 |
+| `t1024-best` / `t1024-mute` | 游戏 | 最高分 / 静音 |
+| `steelline_cleared` | 游戏 | 钢铁防线已通关关卡 |
+| `shutu.planet-merge.v1` | 游戏 | 星球吞噬进度 |
 
 约定：共享键用 `shutu.<模块>.v1`；游戏键用 `shutu.<game-id>.v<N>`；早期小游戏用 `<game>.<field>.v1`（如 `poem.*`、`tf24.*`）属历史遗留，**新游戏统一走 `shutu.<id>.vN`**。
 
@@ -88,10 +91,10 @@ _build_zombie/  _test-*.html           ← 开发层：生成工作区与自检�
 1. **页头**：标题、副标题、两条规则文案（必须与实际参数一致：30/10、每轮每游戏 5 次且 14 个游戏都玩过才算一轮）。
 2. **卡片网格**（`main.grid`）：默认每行 4 列紧凑卡片（≤1080px 三列、≤780px 双列、≤520px 单列），每张卡 `a.card[data-game]`，含封面、`card-index` 编号、名称、描述、标签、进入提示；封面固定取自 `covers/<id>.jpg`。网格下方是页脚，硬编码「共 N 个游戏」，新增游戏时需手动改。
 
-`limit.js` 在首页会插入「第 N 轮 · 已玩 x / 14」进度面板，并扫描所有 `a.card` 挂角标与锁屏，因此**卡片必须带 `data-game`，且 id 与 `limit/limit.js` 的 `GAMES` 表一致**，否则该游戏既不会显示限次状态，也会让这一轮永远凑不齐。
+`limit.js` 在首页会插入「第 N 轮 · 已玩 x / 14」进度面板，并扫描所有 `a.card` 挂角标与锁屏，因此**卡片必须带 `data-game`，且 id 与 `limit/limit.js` 的 `GAMES` 表一致**，未登记的卡片不参与本轮统计，登记后缺少入口则可能导致整轮无法完成。
 
 ## 6. 开发层文件
 
-- `_build_zombie/`：钢铁防线的生成工作区，含 `build.py`（拼装单文件）、`shot*.html` 与 `check.js`（无头渲染自检）、多张验收截图。可整体删除而不影响线上页面。
-- `_seed.html`、`_test-*.html`、`shot_menu.png`：一次性调试页面与截图，已被 `.gitignore` 的 `_*` 规则排除。其中 `_test-gate-persist.html` 是门禁持久化自检页，仍有价值，见 [quality.md](quality.md)。
-- `https:/github.com/...`：把 URL 当路径误建的目录，已忽略，可删。
+`tools/check.js` 从首页读取入口，用 `GameLimit.all()` 核对登记信息，检查页面资源后运行各游戏的专项测试。检查工具不会被网页加载，也不生成运行时文件。用法和覆盖范围见 [quality.md](quality.md)。
+
+保留已有页面路径，门禁按路径区分进度。键盘探险沿用 `typing-game/typing.html`，限次 ID 和封面名使用 `typing`。

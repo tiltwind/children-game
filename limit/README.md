@@ -53,11 +53,11 @@ window.GameLimit.status('tetris');
 
 window.GameLimit.round();             // { round, total, played, done, missing, full }
 window.GameLimit.all();               // 全部游戏状态
-window.GameLimit.count('tetris');     // 记一次完整通关（省略参数用当前页 data-game）
+window.GameLimit.count('tetris');     // 记一次完整对局（省略参数用当前页 data-game）
 window.GameLimit.limit;               // 单轮上限 5
 ```
 
-`count()` 只在真正走完一局的地方调用（过关、结算、答满题），不要绑在开局或失败回调上；已禁用（本轮满 5 次）后再调用不会累加。返回值带 `roundDone`：本轮由这一次凑齐时，它等于刚结束的轮号，否则为 0。
+`count()` 只在真正走完一局的地方调用（胜负都算），开局和中途退出不计；已禁用（本轮满 5 次）后再调用不会累加。返回值带 `roundDone`：本轮由这一次凑齐时，它等于刚结束的轮号，否则为 0。
 
 ## 界面
 

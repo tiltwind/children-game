@@ -11,7 +11,7 @@
 ## 快速开始
 
 ```bash
-cd /Users/tiltwind/workspace/shutu
+# 在仓库根目录运行
 
 # 方式一：直接双击 index.html
 # 方式二：本地静态服务（推荐，避免 file:// 限制）
@@ -23,33 +23,31 @@ python3 -m http.server 8123
 
 | 路径 | 作用 | 文档 |
 | --- | --- | --- |
-| `index.html` / `index.css` | 合集首页：每行 4 张紧凑卡片（封面在上、信息在下；窄屏依次降为 3 / 2 / 1 列）+ 12 张游戏卡片 + 规则说明 | [doc/architecture.md](doc/architecture.md) |
-| `covers/` | 首页卡片封面图（12 张 jpg，900×675，按游戏 id 命名） | — |
+| `index.html` / `index.css` | 合集首页：每行 4 张紧凑卡片（封面在上、信息在下；窄屏依次降为 3 / 2 / 1 列）+ 14 张游戏卡片 + 规则说明 | [doc/architecture.md](doc/architecture.md) |
+| `covers/` | 首页卡片封面图（14 张 jpg，900×675，按游戏 id 命名） | — |
 | `gate/` | 局间门禁引擎 + 4 种题型（24 点 / 唐诗 / 口算 / 英语） | [doc/shared-modules.md](doc/shared-modules.md) |
 | `limit/` | 分轮次限次（每轮每个游戏最多 5 次，14 个游戏都玩过才进下一轮） | [doc/shared-modules.md](doc/shared-modules.md) |
 | `playclock/` | 全站「玩 30 分钟歇 10 分钟」 | [doc/shared-modules.md](doc/shared-modules.md) |
 | `tetris/` `gun-game/` `typing-game/` `pvz/` `twenty-four/` `poem/` `plane/` `racing/` `zombie-defense/` `english/` `1024/` `sailing/` `idiom-chain/` `planet-merge/` | 14 个独立游戏，各自页面 + 脚本 + 资源 | 见下表 |
-| `_build_zombie/` | 钢铁防线的生成工作区（`build.py` / 截图 / 校验脚本），**不是正式页面** | — |
-| `_seed.html` `_test-*.html` `shot_menu.png` | 开发期自检页与截图，`.gitignore` 已排除 `_*` | [doc/quality.md](doc/quality.md) |
-| `https:/` | 历史误创建的目录（URL 被当成路径），`https:/*` 已忽略，可直接删 | — |
+| `tools/check.js` | 全站检查入口，游戏专项脚本留在各自的 `tools/` | [doc/quality.md](doc/quality.md) |
 
 ## 游戏清单
 
 | # | 游戏 | 目录 / 入口 | 局间门禁题型 | 单独文档 |
 | --- | --- | --- | --- | --- |
-| 01 | 俄罗斯方块 | `tetris/tetris.html` | 24 点 / 唐诗 | — |
-| 02 | 枪战游戏（铁幕街区） | `gun-game/gun-game.html` | 24 点 / 唐诗 | [gun-game/README.md](gun-game/README.md) |
+| 01 | 俄罗斯方块 | `tetris/tetris.html` | 24 点 / 唐诗 / 英语 | — |
+| 02 | 枪战游戏（铁幕街区） | `gun-game/gun-game.html` | 24 点 / 唐诗 / 英语 | [gun-game/README.md](gun-game/README.md) |
 | 03 | 键盘探险 | `typing-game/typing.html` | — | [typing-game/README.md](typing-game/README.md) |
-| 04 | 草坪守卫战 | `pvz/pvz.html` | 24 点 / 唐诗 | [pvz/README.md](pvz/README.md) |
+| 04 | 草坪守卫战 | `pvz/pvz.html` | 24 点 / 唐诗 / 英语 | [pvz/README.md](pvz/README.md) |
 | 05 | 24 点 | `twenty-four/twenty-four.html` | 本身即题型来源 | [twenty-four/README.md](twenty-four/README.md) |
 | 06 | 唐诗小状元 | `poem/poem.html` | 本身即题型来源 | [poem/README.md](poem/README.md) |
-| 07 | 穿云战机 | `plane/plane.html` | 24 点 / 唐诗 | — |
-| 08 | 霓虹狂飙 | `racing/racing.html` | 口算 / 唐诗 | [racing/README.md](racing/README.md) |
-| 09 | 钢铁防线 | `zombie-defense/zombie-defense.html` | 口算 / 唐诗 | — |
+| 07 | 穿云战机 | `plane/plane.html` | 24 点 / 唐诗 / 英语 | — |
+| 08 | 霓虹狂飙 | `racing/racing.html` | 口算 / 唐诗 / 英语 | [racing/README.md](racing/README.md) |
+| 09 | 钢铁防线 | `zombie-defense/zombie-defense.html` | 口算 / 唐诗 / 英语 | — |
 | 10 | 英语小勇士 | `english/english.html` | 本身即题型来源 | — |
 | 11 | 1024 陶片牌局 | `1024/1024.html` | —（回合制，未接门禁） | — |
 | 12 | 碧海扬帆 | `sailing/sailing.html` | 口算 / 唐诗 | [sailing/README.md](sailing/README.md) |
-| 13 | 成语接龙 | `idiom-chain/idiom-chain.html` | 24 点 / 唐诗 | [idiom-chain/README.md](idiom-chain/README.md) |
+| 13 | 成语接龙 | `idiom-chain/idiom-chain.html` | 口算 / 唐诗 | [idiom-chain/README.md](idiom-chain/README.md) |
 | 14 | 星球吞噬 | `planet-merge/planet-merge.html` | 口算 / 唐诗 | [planet-merge/README.md](planet-merge/README.md) |
 
 > 门禁引擎细节见 [gate/README.md](gate/README.md)；新增游戏后必须同步更新本表、`index.html` 卡片、`covers/` 封面、`limit/limit.js` 的 `GAMES`。
@@ -81,6 +79,7 @@ python3 -m http.server 8123
 ## 常用命令
 
 ```bash
+node tools/check.js                    # 全站语法、入口、资源与专项回归
 node --check racing/racing.js          # 单文件语法检查
 node gun-game/tools/validate-levels.js # 关卡连通性校验
 node gun-game/tools/test-ai.js         # 敌人 AI 回归测试（追击 / 绕墙 / 朝向）
@@ -97,7 +96,7 @@ python3 -m http.server 8123            # 本地起服务
 
 1. **不引入构建链**：保持纯静态、无 npm、无打包器；新增游戏也必须双击可跑。
 2. **不绕过门禁 / 限次**：不以清 `localStorage`、改键名、跳过 `tick` 的方式「修好」计时问题。
-3. **共享模块只增不改语义**：`gate/` `limit/` `playclock/` 的默认参数和存档结构改动会影响全部 13 个游戏，改前先读各自 README。
+3. **共享模块只增不改语义**：`gate/` `limit/` `playclock/` 的默认参数和存档结构改动会影响全部 14 个游戏，改前先读各自 README。
 4. **首页是索引，不是游戏**：不在首页实现玩法，每张卡片一跳即走。
 5. **中文文案、中文注释**；面向小学生的游戏字号要大、操作要能触屏。
 6. **代码与文档同步改**：代码是唯一事实来源，文档随代码同一批次更新，不允许「先改代码，文档回头再说」。改动与文档的对应关系见下方「文档同步规则」。
