@@ -112,4 +112,6 @@ tools/          <game>/tools/          ← 开发层：全站检查与游戏专�
 
 `tools/check.js` 从首页读取入口，用 `GameLimit.all()` 核对登记信息，检查页面资源后运行根目录和各游戏的专项测试。检查工具不会被网页加载，也不生成运行时文件。用法和覆盖范围见 [quality.md](quality.md)。
 
+`tools/browser/chrome.js` 负责启动独立的无头 Chrome，通过子进程管道发送浏览器指令。`tools/browser/run.js` 按游戏选择按钮、读取状态并校验流程。浏览器测试直接打开正式页面，页面不引用测试脚本，测试数据只存在于临时浏览器配置中。
+
 保留已有页面路径，门禁按路径区分进度。键盘探险沿用 `typing-game/typing.html`，限次 ID 和封面名使用 `typing`。

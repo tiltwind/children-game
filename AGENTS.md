@@ -29,6 +29,7 @@ python3 -m http.server 8123
 | `limit/` | 分轮次限次（每轮每个游戏最多 5 次，14 个游戏都玩过才进下一轮） | [doc/shared-modules.md](doc/shared-modules.md) |
 | `playclock/` | 全站「玩 30 分钟歇 10 分钟」 | [doc/shared-modules.md](doc/shared-modules.md) |
 | `tetris/` `gun-game/` `typing-game/` `pvz/` `twenty-four/` `poem/` `plane/` `racing/` `zombie-defense/` `english/` `1024/` `sailing/` `idiom-chain/` `planet-merge/` | 14 个独立游戏，各自页面 + 脚本 + 资源 | 见下表 |
+| `tools/browser/` | 五款画布游戏的无头 Chrome 流程回归，使用独立临时浏览器配置 | [doc/quality.md](doc/quality.md) |
 | `tools/check.js` | 全站检查入口，同目录的 `test-*.js` 覆盖共享模块与页面装配，游戏专项脚本留在各自的 `tools/` | [doc/quality.md](doc/quality.md) |
 
 ## 游戏清单
@@ -80,6 +81,8 @@ python3 -m http.server 8123
 
 ```bash
 node tools/check.js                    # 全站语法、入口、资源与专项回归
+node tools/check.js --browser          # 全站检查后执行浏览器回归
+node tools/browser/run.js racing plane # 只跑指定游戏的浏览器回归
 node tools/test-shared.js              # 限次、计时、门禁回归
 node tools/test-modules.js             # 大型游戏模块加载顺序和接口
 node --check racing/racing.js          # 单文件语法检查

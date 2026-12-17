@@ -115,10 +115,13 @@ function checkIndex() {
     console.log("首页与 " + cards.length + " 个游戏的入口、资源及共享模块登记一致");
 }
 
+const args = process.argv.slice(2);
+assert.ok(args.every(arg => arg === "--browser"), "用法：node tools/check.js [--browser]");
 scan(".");
 console.log(scripts.length + " 个脚本语法通过");
 checkIndex();
 const tests = scripts.filter(file => /(?:^|[\\/])tools[\\/](validate-levels|test-[\w-]+)\.js$/.test(file));
+if (args.includes("--browser")) tests.push("tools/browser/run.js");
 for (const file of tests) {
     console.log("\n运行 " + file);
     const result = spawnSync(process.execPath, [file], { stdio: "inherit" });
