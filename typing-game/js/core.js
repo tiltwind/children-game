@@ -15,13 +15,16 @@ function sameKey(ch, target) {
 function rankIndex(xp) { var i = 0; for (var j = 0; j < RANKS.length; j++) { if (xp >= RANKS[j].xp) i = j; } return i; }
 
 function blankLevel() {
-    return { practicePassed: false, practiceCount: 0, practiceBestAcc: 0, gameBest: 0, gameCount: 0, completed: false, stars: 0 };
+    return {
+        practicePassed: false, practiceCount: 0, practiceBestAcc: 0, gameBest: 0, gameCount: 0,
+        completed: false, stars: 0, sprintBest: 0, sprintCount: 0
+    };
 }
 function blankState() {
     return {
         version: 1, totalScore: 0, totalKeys: 0, totalPractice: 0, totalGames: 0,
-        bestCombo: 0, bestCpm: 0, tokens: 0, xp: 0,
-        levels: {}, badges: {}, daily: {}, sfx: true, music: true
+        bestCombo: 0, bestCpm: 0, bestMult: 1, tokens: 0, xp: 0,
+        levels: {}, badges: {}, daily: {}, keyErr: {}, sfx: true, music: true
     };
 }
 
@@ -39,10 +42,13 @@ function load() {
                 st.levels = st.levels || {};
                 st.badges = st.badges || {};
                 st.daily = st.daily || {};
+                st.keyErr = st.keyErr || {};
             }
         }
     } catch (e) { /* 存档坏了就当新开局，不打断游戏 */ }
     LEVELS.forEach(function (l) { if (!st.levels[l.id]) st.levels[l.id] = blankLevel(); });
+    /* 弱键特训是个虚拟关卡，不在地图上，但成绩要能存 */
+    if (!st.levels.weak) st.levels.weak = blankLevel();
     return st;
 }
 
@@ -67,4 +73,24 @@ function trackKeys(n) {
     st.totalKeys += n;
     daily().keys += n;
     saveSoon();
+}
+
+/* 记一次「本该按的键」打错了：用来找弱键，做针对性练习 */
+function trackKeyError(ch) {
+    var k = lv(ch || '');
+    if (!k || k.length !== 1 || k === ' ') return;
+    st.keyErr[k] = (st.keyErr[k] || 0) + 1;
+    saveSoon();
+}
+
+/* 错得最多的几个键，按次数从多到少 */
+function weakKeys(n) {
+    var list = [];
+    for (var k in st.keyErr) {
+        if (!st.keyErr.hasOwnProperty(k)) continue;
+        if (!HAND[k]) continue;
+        if (st.keyErr[k] > 0) list.push({ key: k, count: st.keyErr[k] });
+    }
+    list.sort(function (a, b) { return b.count - a.count; });
+    return list.slice(0, n || 6);
 }

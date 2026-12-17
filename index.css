@@ -80,15 +80,27 @@ body {
 /* ---------- 游戏卡片 ---------- */
 .grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 22px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
 }
 
-@media (max-width: 700px) {
+@media (max-width: 1080px) {
+    .grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 780px) {
+    .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+    }
+}
+
+@media (max-width: 520px) {
     .grid {
         grid-template-columns: 1fr;
     }
-
 }
 
 .card {
@@ -98,7 +110,7 @@ body {
     padding: 0;
     background: linear-gradient(160deg, var(--card) 0%, #221812 100%);
     border: 1px solid var(--line);
-    border-radius: 16px;
+    border-radius: 13px;
     color: inherit;
     text-decoration: none;
     overflow: hidden;
@@ -129,7 +141,7 @@ body {
     opacity: 1;
 }
 
-/* 上半：游戏封面（4:3，两列并排时的通栏大图） */
+/* 上半：游戏封面（4:3，四列并排时按卡片宽度等比缩放） */
 .card-cover {
     position: relative;
     width: 100%;
@@ -158,11 +170,11 @@ body {
 
 .card-index {
     position: absolute;
-    left: 10px;
-    top: 10px;
-    padding: 2px 8px;
-    font-size: 10.5px;
-    letter-spacing: 0.16em;
+    left: 8px;
+    top: 8px;
+    padding: 1px 7px;
+    font-size: 10px;
+    letter-spacing: 0.14em;
     color: var(--gold-soft);
     border: 1px solid rgba(201, 165, 107, 0.3);
     border-radius: 999px;
@@ -177,21 +189,21 @@ body {
     flex: 1;
     flex-direction: column;
     min-width: 0;
-    padding: 16px 18px 15px;
+    padding: 13px 14px 12px;
 }
 
 .card-name {
-    font-size: 19px;
+    font-size: 16px;
     font-weight: 600;
-    letter-spacing: 0.03em;
+    letter-spacing: 0.02em;
     line-height: 1.3;
     color: var(--text);
 }
 
 .card-desc {
-    margin-top: 7px;
-    font-size: 13px;
-    line-height: 1.65;
+    margin-top: 6px;
+    font-size: 12px;
+    line-height: 1.6;
     color: var(--text-dim);
     display: -webkit-box;
     -webkit-box-orient: vertical;
@@ -202,13 +214,13 @@ body {
 .tags {
     display: flex;
     flex-wrap: wrap;
-    gap: 5px;
-    margin-top: 9px;
+    gap: 4px;
+    margin-top: 8px;
 }
 
 .tag {
-    padding: 2px 7px;
-    font-size: 10.5px;
+    padding: 1px 6px;
+    font-size: 10px;
     line-height: 1.5;
     color: var(--gold-soft);
     border: 1px solid rgba(201, 165, 107, 0.24);
@@ -219,12 +231,12 @@ body {
 .enter {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
     margin-top: auto;
-    padding-top: 9px;
-    font-size: 12px;
+    padding-top: 8px;
+    font-size: 11.5px;
     color: var(--gold);
-    letter-spacing: 0.06em;
+    letter-spacing: 0.05em;
 }
 
 .enter .arrow {

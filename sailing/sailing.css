@@ -201,6 +201,193 @@ body {
     background: rgba(120, 84, 40, 0.45);
 }
 
+.spd-trend {
+    font-style: normal;
+    font-size: 16px;
+    line-height: 1;
+    color: rgba(179, 160, 145, 0.55);
+    margin-left: 2px;
+    transition: color 0.15s;
+}
+
+.spd-trend.is-up { color: #9fe0c2; }
+.spd-trend.is-down { color: #eda06a; }
+
+.rudder-chip {
+    align-self: flex-start;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(12, 22, 20, 0.6);
+    border: 1px solid rgba(148, 196, 178, 0.45);
+    color: #bfe4d6;
+}
+
+.rudder-chip[hidden] { display: none; }
+
+/* 上手任务卡：只在每关第一次玩时出现 */
+.coach-card {
+    width: 244px;
+    background: rgba(12, 22, 20, 0.72);
+    border: 1px solid rgba(201, 165, 107, 0.34);
+    border-radius: 10px;
+    padding: 8px 11px 9px;
+    backdrop-filter: blur(6px);
+}
+
+.coach-card[hidden] { display: none; }
+
+.coach-title {
+    margin: 0 0 6px;
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    color: rgba(224, 199, 155, 0.7);
+}
+
+.coach-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.coach-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    font-size: 11px;
+    line-height: 1.5;
+    color: rgba(240, 228, 206, 0.5);
+    transition: color 0.2s;
+}
+
+.coach-list li i {
+    flex: 0 0 auto;
+    width: 14px;
+    height: 14px;
+    margin-top: 2px;
+    border-radius: 50%;
+    border: 1px solid rgba(201, 165, 107, 0.35);
+    font-style: normal;
+    font-size: 9px;
+    line-height: 12px;
+    text-align: center;
+    color: rgba(224, 199, 155, 0.6);
+}
+
+.coach-list li.is-now {
+    color: #ffeccf;
+}
+
+.coach-list li.is-now i {
+    border-color: rgba(255, 226, 150, 0.9);
+    background: rgba(150, 108, 52, 0.5);
+    color: #fff4df;
+    box-shadow: 0 0 8px rgba(224, 199, 155, 0.35);
+}
+
+.coach-list li.is-done {
+    color: rgba(159, 224, 194, 0.75);
+}
+
+.coach-list li.is-done i {
+    border-color: rgba(148, 196, 178, 0.7);
+    background: rgba(46, 82, 70, 0.7);
+    color: #d8fff1;
+}
+
+/* 帆位仪表 */
+.trim-box {
+    width: 108px;
+    background: rgba(12, 22, 20, 0.62);
+    border: 1px solid rgba(201, 165, 107, 0.2);
+    border-radius: 9px;
+    padding: 5px 8px 6px;
+    transition: border-color 0.2s, background 0.2s;
+}
+
+.trim-box.is-good {
+    border-color: rgba(255, 226, 150, 0.62);
+    background: rgba(46, 40, 24, 0.72);
+}
+
+.trim-box.is-warn { border-color: rgba(224, 140, 79, 0.55); }
+.trim-box.is-bad { border-color: rgba(217, 83, 79, 0.6); }
+
+.trim-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    color: rgba(224, 199, 155, 0.6);
+    margin-bottom: 5px;
+}
+
+.trim-head b {
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    font-size: 10px;
+    color: var(--text);
+    letter-spacing: 0;
+}
+
+.trim-track {
+    position: relative;
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.09);
+    margin-bottom: 5px;
+}
+
+/* 中间刻度：帆回中线 */
+.trim-track::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: -2px;
+    width: 1px;
+    height: 10px;
+    background: rgba(255, 255, 255, 0.18);
+}
+
+.trim-best {
+    position: absolute;
+    top: -2px;
+    height: 10px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, rgba(255, 226, 150, 0.4), rgba(255, 226, 150, 0.85), rgba(255, 226, 150, 0.4));
+    box-shadow: 0 0 8px rgba(255, 226, 150, 0.5);
+}
+
+.trim-now {
+    position: absolute;
+    top: 50%;
+    width: 3px;
+    height: 12px;
+    margin-left: -1.5px;
+    border-radius: 999px;
+    background: #fff4df;
+    box-shadow: 0 0 5px rgba(0, 0, 0, 0.6);
+    transform: translateY(-50%);
+    transition: left 0.09s linear;
+}
+
+.trim-box.is-good .trim-now { background: #ffe08a; box-shadow: 0 0 7px rgba(255, 224, 138, 0.9); }
+
+.trim-msg {
+    margin: 0;
+    font-size: 9.5px;
+    line-height: 1.35;
+    letter-spacing: 0.02em;
+    color: rgba(224, 199, 155, 0.75);
+}
+
+.trim-box.is-good .trim-msg { color: #ffe9bd; }
+.trim-box.is-warn .trim-msg { color: #ffcf9e; }
+.trim-box.is-bad .trim-msg { color: #ffb3a6; }
+
 .hud-right {
     position: absolute;
     right: 14px;
@@ -403,6 +590,7 @@ body {
 }
 
 .hint-bar.is-on { opacity: 1; }
+.hint-bar.is-warn { border-color: rgba(224, 140, 79, 0.6); color: #ffd9b0; }
 
 .toast-bar {
     position: absolute;
@@ -535,6 +723,19 @@ body {
     color: #fff6e4;
     font-weight: 600;
     box-shadow: 0 0 16px rgba(224, 199, 155, 0.18);
+}
+
+.pad-row {
+    display: flex;
+    gap: 7px;
+}
+
+.pad-btn.is-small {
+    min-width: 62px;
+    height: 34px;
+    padding: 0 10px;
+    font-size: 11px;
+    border-radius: 10px;
 }
 
 /* ---------------- 覆盖层与面板 ---------------- */
@@ -985,6 +1186,11 @@ body {
     .eff-ring span { font-size: 13px; }
     .heel-box { width: 88px; }
     .crew-box { display: none; }
+    .coach-card { width: 186px; padding: 6px 8px 7px; }
+    .coach-list li { font-size: 10px; gap: 5px; }
+    .trim-box { width: 88px; padding: 4px 6px 5px; }
+    .trim-msg { font-size: 9px; }
+    .speed-big .spd-trend { font-size: 13px; }
 
     .hint-bar {
         width: calc(100% - 150px);
@@ -1008,6 +1214,14 @@ body {
 
     .rotate-hint { display: block; }
     .footnote { font-size: 10.5px; }
+}
+
+/* 矮屏压缩控制盘，避免和右下角「限次」徽标叠在一起 */
+@media (max-height: 840px) and (min-width: 900px) {
+    .touch-pad { gap: 5px; bottom: 84px; }
+    .pad-btn { height: 36px; min-width: 70px; font-size: 12px; }
+    .pad-btn.is-small { height: 28px; min-width: 56px; font-size: 10px; }
+    .toast-bar { bottom: 84px; }
 }
 
 @media (max-width: 480px) {

@@ -27,6 +27,9 @@ node --check tetris/tetris-script.js
 | `node typing-game/tools/validate-levels.js` | 键盘探险 10 章 50 关的关卡表合法性 |
 | `node _build_zombie/check.js` | 钢铁防线单文件构建产物的渲染 / 结构自检 |
 | `node sailing/tools/validate-levels.js` | 碧海扬帆八关：用与 `game.js` 同构的物理模型自动航行，校验可达性、0 撞礁与星级余量（改 `SAIL.TUNE` / `par` 后必跑） |
+| `node idiom-chain/tools/validate-levels.js` | 成语接龙 100 关 800 题：题型配额、800 答案唯一、补字无第二解、缺口/长龙恰好 1 个双接、长龙每环相接 |
+| `node planet-merge/tools/validate-levels.js` | 星球吞噬八关：星核在域内且不重叠、航道连通、每家 AI 有老家、驻军不超上限、par/par2 关系 |
+| `node planet-merge/tools/simulate.js` | 星球吞噬八关：星核经济离线模拟（产兵 / 舰队 / 多路合围 / 星潮 / 进攻优势），输出每关胜率与中位用时（定星级线、判断能不能赢的可信手段；不建模本体，结果偏保守） |
 
 浏览器自检页（直接打开）：
 
@@ -48,6 +51,7 @@ node --check tetris/tetris-script.js
 | `?god=1` | racing | 免伤，只用于验收流程 |
 | `?level=N` / `?practice=1` | english | 跳过锁进第 N 关 / 直接开一轮混合练习 |
 | `?level=N` / `?autostart=1` / `?debug=1` | sailing | 直接进第 N 关（1–8）/ 跳菜单开航 / 左下角打印航向、AWA、drive、eff、横倾等读数 |
+| `?level=N` / `?auto=1` / `?debug=1` | planet-merge | 直接进第 N 关（1–8）/ 自动试玩（跑数值用）/ 把状态、质量、用时写进页面标题，便于无头验收 |
 
 组合示例：`racing/racing.html?level=6&autostart=1&god=1&warp=130` 直接跑到冠军赛终点。
 
@@ -65,7 +69,8 @@ node --check tetris/tetris-script.js
 - [ ] 门禁打开时 `Esc` 无效
 - [ ] 计时跨关卡累计，菜单 / 暂停 / 结算不计时
 - [ ] 满 30 分钟 → 全站遮罩 10 分钟，输入全被拦截，结束后自动恢复
-- [ ] 单游戏满 5 次 → 该游戏锁 15 分钟，首页卡片显示倒计时
+- [ ] 某个游戏本轮满 5 次 → 该游戏禁用（首页卡片压暗、游戏页锁屏），提示先去玩还没玩过的游戏
+- [ ] 14 个游戏各玩 1 次 → 弹「本轮完成」，次数归零、全部重新开放，首页轮号 +1
 - [ ] 隐私模式（禁用 localStorage）下不报错、可正常玩
 
 **关卡 / 目标引导（gun-game 这类有抽象目标的地图关）**
@@ -85,7 +90,7 @@ node --check tetris/tetris-script.js
 - [ ] 键盘可玩、触屏可玩；390px 宽度下布局不溢出
 - [ ] 背景标签不累计游玩时间；多标签同时开不出双倍计时
 - [ ] 封面在首页正确显示，编号与顺序正确，页脚总数正确
-- [ ] 满 5 次后回首页能看到锁定倒计时
+- [ ] 某个游戏本轮满 5 次后回首页能看到「本轮已满」，本轮进度面板里的「还差哪几个」正确
 - [ ] 静音开关生效且刷新后保留
 - [ ] 按 [../AGENTS.md](../AGENTS.md)「文档同步规则」核对：受影响的文档已同批更新，无过期参数 / 清单
 
@@ -110,4 +115,5 @@ node --check tetris/tetris-script.js
 | `tetris/README.md`、`limit/README.md` | 空文件 | 补玩法 / API 说明，或删除避免误导 |
 | `https:/github.com/...` | URL 被当路径误建的目录 | 确认无用后删除（`https:/*` 已被忽略） |
 | `_build_zombie/` | 生成工作区，含 700KB+ 截图 | 可整体移出仓库或保留但确认被忽略 |
-| 首页页脚 | 硬编码「共 12 个游戏」 | 新增游戏时手动改，或改为由卡片数量生成 |
+| 首页页脚 | 硬编码「共 13 个游戏」 | 新增游戏时手动改，或改为由卡片数量生成 |
+| `idiom-chain/data/core.js` | 1,000 条核心释义为字典清洗 + 儿童版修补，尚未逐条人工复核 | 正式发行前抽审 / 全审，重点看成语典故与成人化表述 |

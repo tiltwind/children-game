@@ -18,6 +18,12 @@ document.addEventListener('click', function (e) {
         case 'play':
             startGame(levelId);
             break;
+        case 'sprint':
+            startGame(levelId || S.selected, true);
+            break;
+        case 'weakPractice':
+            startPractice('weak');
+            break;
         case 'map':
             if (gm && gm.active) { gm.active = false; gm.objects.forEach(function (o) { o.el.remove(); }); gm.objects = []; }
             els.gameOverlay.hidden = true;
@@ -52,7 +58,7 @@ document.addEventListener('click', function (e) {
             }
             break;
         case 'quitGame':
-            openModal('放弃这一局？', '这张练习券不会退回来，想再玩要重新练一遍。', '放弃', function () {
+            openModal('放弃这一局？', gm && gm.sprint ? '这一局的分数不会记下来，冲刺不花练习券，随时可以再冲一次。' : '这张练习券不会退回来，想再玩要重新练一遍。', '放弃', function () {
                 if (gm) {
                     gm.active = false;
                     gm.objects.forEach(function (o) { o.el.remove(); });

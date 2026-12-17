@@ -249,7 +249,7 @@
 
     function onSolved(info) {
         state.solved = true;
-        /* 解出一题记一次完整游戏：玩满 5 题，本游戏休息 15 分钟 */
+        /* 解出一题记一次完整游戏：一轮里满 5 次后本游戏本轮禁用，等这一轮结束才开放 */
         if (window.GameLimit) window.GameLimit.count('twenty-four');
 
         var stats = readStats();

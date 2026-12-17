@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#2B1D16">
+<link rel="icon" href="data:,">
+<title>成语接龙 · 一条龙读到一百关</title>
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/board.css">
+<link rel="stylesheet" href="css/fx.css">
+<link rel="stylesheet" href="../gate/gate.css">
+<link rel="stylesheet" href="../gate/challenges.css">
+<link rel="stylesheet" href="../playclock/playclock.css">
+<link rel="stylesheet" href="../limit/limit.css">
+</head>
+<body>
+<div id="flash"></div>
+<div id="toast" class="toast"></div>
+
+<div class="app">
+  <header class="topbar">
+    <button type="button" id="navBack" class="nav-back" aria-label="返回">← 返回</button>
+    <span class="brand">SHUTU GAME · NO.13 · 成语接龙</span>
+    <div class="top-actions">
+      <button type="button" id="toggleSound" class="switch-btn">音效 开</button>
+      <button type="button" id="toggleVoice" class="switch-btn">朗读 开</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- 首页 -->
+    <section id="screen-home" class="screen active">
+      <div class="home-hero">
+        <div class="hero-copy">
+          <p class="kicker">IDIOM CHAIN · 100 关</p>
+          <h1>成语接龙</h1>
+          <p class="hero-sub">把一条龙，从第一个字接到第一百关。<br>每一关都藏着几个你还没见过的成语。</p>
+          <div class="home-chapters" id="homeChapters" aria-label="章节进度"></div>
+          <p class="home-next" id="homeNextName">下一站：数字谷 · 第 1 关「一二三四」</p>
+          <button type="button" id="btnStart" class="primary-btn big">继续 · 第 1 关</button>
+        </div>
+
+        <div class="hero-dragon">
+          <svg viewBox="0 0 320 190" class="dragon-svg" aria-label="墨龙成长进度">
+            <path class="dragon-ghost" d="M22 140 C 46 72, 82 156, 110 102 S 156 34, 190 88 S 244 150, 292 62"></path>
+            <path id="dragonPath" class="dragon-path" d="M22 140 C 46 72, 82 156, 110 102 S 156 34, 190 88 S 244 150, 292 62"></path>
+            <g id="dragonHead" class="dragon-head" transform="translate(292 62)">
+              <path d="M-8 0 q 10 -16 22 -2 q 8 8 -4 14 q -16 4 -18 -12z"></path>
+              <circle cx="7" cy="-3" r="2.4"></circle>
+              <path d="M-4 -12 q 2 -10 8 -10 M5 -12 q 4 -9 9 -7" class="horn"></path>
+              <path d="M18 3 q 14 -6 20 4" class="whisker"></path>
+            </g>
+            <circle cx="22" cy="140" r="5" class="ink-dot"></circle>
+          </svg>
+          <div class="dragon-meta">
+            <b id="dragonLabel">墨点</b>
+            <span id="dragonCaption">墨龙 0 / 300 星</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="stat-strip">
+        <div class="stat-box"><em>通关</em><b id="homeProgress">0 / 100</b></div>
+        <div class="stat-box"><em>学会成语</em><b id="homeLearned">0 / 1000</b></div>
+        <div class="stat-box"><em>星星</em><b id="homeStars">0 / 300</b></div>
+        <div class="stat-box"><em>最高连对</em><b id="homeCombo">0 题</b></div>
+        <div class="stat-box"><em>正确率</em><b id="homeAccuracy">0%</b></div>
+        <div class="stat-box"><em>书房</em><b id="homeStudy">蒙学馆</b></div>
+      </div>
+
+      <div class="progress-line">
+        <div class="progress-track"><i id="homeProgressBar"></i></div>
+        <span>整条龙已经接上 <b id="homeProgress2">0</b> / 100 关</span>
+      </div>
+
+      <div class="home-actions">
+        <button type="button" id="btnMap" class="tile-btn">章节地图<span>100 关 · 10 章</span></button>
+        <button type="button" id="btnCollection" class="tile-btn">成语册<span>1000 主线 + 12000 词库</span></button>
+        <button type="button" id="btnReview" class="tile-btn">温故册<span id="homeDue">今天没有到期</span></button>
+        <button type="button" id="btnDaily" class="tile-btn">每日一成语<span id="homeDaily">今天还没做</span></button>
+        <button type="button" id="btnSprint" class="tile-btn">60 秒挑战<span>墨龙冲刺</span></button>
+        <button type="button" id="btnBadges" class="tile-btn">徽章墙<span id="homeBadges">0 / 18</span></button>
+      </div>
+
+      <p class="home-foot">没有倒计时，没有排行榜，没有失败。答错三次会直接告诉你答案，过几天再回来见它。<br>
+        已积累 <b id="homeInk">0 滴墨</b>，全部音效由浏览器现场合成，离线也能玩。</p>
+    </section>
+
+    <!-- 章节地图 -->
+    <section id="screen-map" class="screen">
+      <div class="section-head">
+        <p class="kicker">CHAPTER MAP</p>
+        <h2>选一段龙脊，继续往上走</h2>
+        <p>每章 10 关，每关 8 题。第 10 关是长龙关，四道接龙连在一起。</p>
+      </div>
+      <div class="chapter-rail" id="chapterRail"></div>
+      <div class="map-chapter-head" id="mapChapterHead"></div>
+      <div class="level-grid" id="levelGrid"></div>
+      <p class="map-foot" id="mapFoot"></p>
+    </section>
+
+    <!-- 答题 -->
+    <section id="screen-play" class="screen">
+      <div class="play-top">
+        <div class="play-title">
+          <b id="playChapter">数字谷</b>
+          <span id="playLevelName">第 1 关 · 一二三四</span>
+        </div>
+        <div class="play-top-right">
+          <span class="study-chip" id="playStudy">蒙学馆</span>
+          <button type="button" id="btnExit" class="ghost-btn">退出</button>
+        </div>
+      </div>
+
+      <div class="play-status">
+        <div class="dots" id="playDots"></div>
+        <span id="playMeta">首答 0 · 提示 0</span>
+        <span id="comboBadge" class="combo-badge">连对 0</span>
+      </div>
+
+      <div id="sprintHud" class="sprint-hud" style="display:none">
+        <div class="sprint-row"><span>剩余 <b id="sprintTime">60s</b></span><span>得分 <b id="sprintScore">0</b></span><span class="sprint-streak" id="sprintStreak"></span></div>
+        <div class="sprint-track"><i id="sprintBar"></i></div>
+      </div>
+
+      <div id="questionArea" class="question-area" aria-live="polite"></div>
+
+      <div class="play-actions">
+        <button type="button" id="btnHint" class="ghost-btn">提示</button>
+        <button type="button" id="btnSpeak" class="ghost-btn">朗读</button>
+        <button type="button" id="btnGiveUp" class="ghost-btn danger">我不会</button>
+      </div>
+    </section>
+
+    <!-- 结算 -->
+    <section id="screen-result" class="screen">
+      <div class="result-scroll">
+        <p class="kicker" id="resultKicker">第 1 章 · 数字谷</p>
+        <h2 id="resultTitle">第 1 关 · 一二三四</h2>
+        <div class="seal-stars" id="resultStars"></div>
+        <p class="result-line" id="resultLine"></p>
+        <div class="result-new" id="resultNew"></div>
+        <div class="result-actions">
+          <button type="button" id="btnNext" class="primary-btn">下一关 →</button>
+          <button type="button" id="btnReplay" class="ghost-btn">再玩一次</button>
+          <button type="button" id="btnMapAfter" class="ghost-btn">回地图</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 成语册 -->
+    <section id="screen-collection" class="screen">
+      <div class="section-head">
+        <p class="kicker">IDIOM BOOK</p>
+        <h2>成语册</h2>
+        <p>主线 1000 条会随着闯关收入册子；全部词库 12000 条可以随时查。</p>
+      </div>
+      <div class="collection-tabs" id="collectionTabs"></div>
+      <div class="collection-tools">
+        <input type="search" id="collectionSearch" placeholder="搜成语、拼音或释义" autocomplete="off">
+        <span id="collectionCount">0 条</span>
+      </div>
+      <div class="collection-list" id="collectionList"></div>
+    </section>
+
+    <!-- 每日 -->
+    <section id="screen-daily" class="screen">
+      <div class="section-head">
+        <p class="kicker">DAILY IDIOM</p>
+        <h2>每日一成语</h2>
+        <p>一天一个，三分钟读完。同一天进来，遇到的都是同一个成语。</p>
+      </div>
+      <div class="daily-card">
+        <span class="daily-theme" id="dailyTheme">数字谷</span>
+        <b id="dailyWord">一心一意</b>
+        <em id="dailyPinyin">yī xīn yī yì</em>
+        <p id="dailyMeaning">形容做事专心，一门心思。</p>
+        <small id="dailyLearnState">完成后收入成语册</small>
+        <div class="daily-actions">
+          <button type="button" id="dailySpeak" class="ghost-btn">听一遍</button>
+          <button type="button" id="btnDailyStart" class="primary-btn">开始 3 道小题</button>
+        </div>
+        <span class="daily-state" id="dailyState">今天的 3 道小题</span>
+      </div>
+      <div class="daily-foot">
+        <button type="button" id="btnCollectionFromDaily" class="ghost-btn">去成语册</button>
+        <button type="button" id="btnHomeFromDaily" class="ghost-btn">回首页</button>
+      </div>
+    </section>
+
+    <!-- 徽章 -->
+    <section id="screen-badges" class="screen">
+      <div class="section-head">
+        <p class="kicker">BADGE WALL</p>
+        <h2>徽章墙</h2>
+        <p>不看排名，只看自己走了多远。每一枚都对应一件真实发生过的事。</p>
+      </div>
+      <div class="badge-head">
+        <b id="badgeCount">0 / 18</b>
+        <span id="badgeStats"></span>
+      </div>
+      <div class="badge-grid" id="badgeGrid"></div>
+    </section>
+  </main>
+</div>
+
+<!-- 成语卡 -->
+<div id="wordCard" class="overlay card-overlay">
+  <div class="word-card">
+    <span class="card-kicker" id="cardTitle">新成语 +1</span>
+    <b id="cardWord">一心一意</b>
+    <em id="cardPinyin">yī xīn yī yì</em>
+    <p id="cardMeaning">形容做事专心，一门心思。</p>
+    <small id="cardNote">已收入成语册 1 / 1000</small>
+    <div class="card-actions">
+      <button type="button" id="cardSpeak" class="ghost-btn">听一遍</button>
+      <button type="button" id="cardContinue" class="primary-btn">收下，继续 →</button>
+    </div>
+  </div>
+</div>
+
+<!-- 章末小剧场 -->
+<div id="theater" class="overlay theater-overlay">
+  <div class="theater-box">
+    <p class="kicker">CHAPTER STORY</p>
+    <h3 id="theaterTitle">典故 · 一鸣惊人</h3>
+    <div class="theater-lines" id="theaterLines"></div>
+    <p class="study-up">书房进度 · <b id="studyName">蒙学馆</b></p>
+    <button type="button" id="theaterSkip" class="ghost-btn">跳过，看结算</button>
+  </div>
+</div>
+
+<!-- 成语详情 -->
+<div id="detail" class="overlay detail-overlay">
+  <div class="detail-box">
+    <button type="button" id="detailClose" class="detail-close" aria-label="关闭">×</button>
+    <b id="detailWord">一心一意</b>
+    <em id="detailPinyin">yī xīn yī yì</em>
+    <p id="detailMeaning">形容做事专心，一门心思。</p>
+    <small id="detailSeal">已收入成语册</small>
+    <button type="button" id="detailSpeak" class="ghost-btn">听一遍</button>
+  </div>
+</div>
+
+<script src="../gate/gate.js"></script>
+<script src="../gate/challenges/quick-math.js"></script>
+<script src="../poem/poem-data.js"></script>
+<script src="../gate/challenges/poem.js"></script>
+<script src="../limit/limit.js" data-game="idiom-chain"></script>
+<script src="../playclock/playclock.js"></script>
+
+<script src="data/manifest.js"></script>
+<script src="data/core.js"></script>
+<script src="js/config.js"></script>
+<script src="js/state.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/corpus.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/board.js"></script>
+<script src="js/flow.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -385,6 +385,54 @@ var RANKS = [
     { name: '键盘宗师', xp: 4200 }
 ];
 
+/* ---------- 60 秒冲刺（自由模式） ----------
+   不消耗练习券，用「当前选中关卡」的键位或词库打 60 秒，只比分数。
+   速度从略慢起手，一路加速到 1.75 倍；出现间隔同时缩短，越到后面越紧。
+   连击不断就会升级倍率，这是它比闯关更上头的地方。 */
+var SPRINT = {
+    time: 60,
+    lives: 3,
+    speedStart: 0.92,
+    speedEnd: 1.75,
+    spawnShrink: 0.4,
+    goldChance: 0.14,
+    goldMult: 2,
+    tiers: [
+        { combo: 0, mult: 1, name: '慢热' },
+        { combo: 5, mult: 2, name: '热手' },
+        { combo: 12, mult: 3, name: '火焰手' },
+        { combo: 24, mult: 4, name: '闪电手' }
+    ]
+};
+
+/* 当前连击对应的倍率 */
+function comboMult(combo) {
+    var m = 1;
+    for (var i = 0; i < SPRINT.tiers.length; i++) {
+        if (combo >= SPRINT.tiers[i].combo) m = SPRINT.tiers[i].mult;
+    }
+    return m;
+}
+
+/* 下一个倍率档：返回 { at 需要达到的连击, mult }，已经到顶返回 null */
+function nextTier(combo) {
+    for (var i = 0; i < SPRINT.tiers.length; i++) {
+        if (combo < SPRINT.tiers[i].combo) return SPRINT.tiers[i];
+    }
+    return null;
+}
+
+/* 连击档的进度（0–1），用来画冲刺模式的进度条 */
+function tierProgress(combo) {
+    var cur = SPRINT.tiers[0];
+    for (var i = 0; i < SPRINT.tiers.length; i++) {
+        if (combo >= SPRINT.tiers[i].combo) cur = SPRINT.tiers[i];
+    }
+    var next = nextTier(combo);
+    if (!next) return 1;
+    return Math.max(0, Math.min(1, (combo - cur.combo) / (next.combo - cur.combo)));
+}
+
 var BADGES = [
     { id: 'first-start', name: '初次启航', desc: '完成第一次练习', icon: icon('flag') },
     { id: 'first-clear', name: '第一枚星', desc: '第一次通关一局游戏', icon: icon('coin') },
@@ -399,7 +447,10 @@ var BADGES = [
     { id: 'boss-first', name: '总结首胜', desc: '通关第一个总结关', icon: icon('crown') },
     { id: 'boss-all', name: '十战全胜', desc: '通关全部 10 个总结关', icon: icon('crown') },
     { id: 'clear-all', name: '五十关全通', desc: '通关全部 50 关', icon: icon('crown') },
-    { id: 'streak3', name: '三日不辍', desc: '连续 3 天来练习', icon: icon('flame') }
+    { id: 'streak3', name: '三日不辍', desc: '连续 3 天来练习', icon: icon('flame') },
+    { id: 'sprint-first', name: '冲刺首秀', desc: '打完第一局 60 秒冲刺', icon: icon('fast') },
+    { id: 'sprint-fire', name: '火焰手', desc: '冲刺里连击到 12，拿到三倍分', icon: icon('flame') },
+    { id: 'sprint-800', name: '一分钟八百', desc: '冲刺单局拿到 800 分', icon: icon('bolt') }
 ];
 
 var PRAISE = {
@@ -429,6 +480,17 @@ var PRAISE = {
         '还差一点点，先去练一遍再回来。',
         '别急，先把每个键按准，速度是后面的事。',
         '再来一次，这次盯住最下面那个字母。'
+    ],
+    sprint: [
+        '一分钟打完，手是不是热起来了？',
+        '这一局比上一局快了，再来一次试试。',
+        '连击没断的时候，分数涨得最快。',
+        '打错不怕，断了连击才是真的亏。'
+    ],
+    sprintBest: [
+        '新纪录！这一分钟是你的最好成绩。',
+        '又刷新了，你的手越来越跟得上眼睛。',
+        '这局比之前都快，记下来了。'
     ]
 };
 

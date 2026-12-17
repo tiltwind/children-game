@@ -76,7 +76,7 @@
 
     /* ---------------- 存档 ---------------- */
 
-    var save = { v: 1, stars: {}, best: {}, assist: 1 };
+    var save = { v: 1, stars: {}, best: {}, assist: 1, coach: {} };
 
     function loadSave() {
         try {
@@ -87,6 +87,7 @@
                     save.stars = parsed.stars || {};
                     save.best = parsed.best || {};
                     save.assist = parsed.assist === 0 ? 0 : 1;
+                    save.coach = parsed.coach || {};
                 }
             }
         } catch (e) { /* 存档损坏就按新档来 */ }
@@ -95,7 +96,7 @@
     function writeSave() {
         try {
             localStorage.setItem(SAVE_KEY, JSON.stringify({
-                v: 1, stars: save.stars, best: save.best, assist: save.assist
+                v: 1, stars: save.stars, best: save.best, assist: save.assist, coach: save.coach
             }));
         } catch (e) { /* 无存储时静默降级 */ }
     }
@@ -146,11 +147,22 @@
         assistState: null,     // 本帧的帆况，渲染用
         assistBest: null,      // 最佳帆角提示
         assistTick: 0,
+        trimEff: 0,            // 本帧帆效（0..1），教练提示与 HUD 共用
+        liveTip: null,         // 实时教练提示 {id, text, tone, until}
+        tipCool: {},           // 各条提示的冷却时间
+        tipTick: 0,
+        coach: null,           // 上手任务 {list, index, done}
+        coachHide: 0,
+        rudder: 0,             // 手动微调舵（度，相对自动航向）
+        spdPrev: 0,
+        spdDelta: 0,
+        spdTick: 0,
+        snapPulse: 0,          // 帆角磁吸成功时的一次性光晕
         roseTick: 0,
         debug: false               // ?debug=1 时在画面左下角显示物理读数
     };
 
-    var keys = { left: false, right: false, fwd: false, back: false };
+    var keys = { left: false, right: false, fwd: false, back: false, port: false, star: false };
 
     function isFrozen() {
         return G.gatePaused || G.breakPaused || G.manualPaused ||
@@ -399,9 +411,21 @@
         G.finishedBy = "";
         G.toastText = "";
         G.toastTimer = 0;
-        G.hintTimer = 6.5;
+        G.hintTimer = 9;
         G.shake = 0;
         G.rival = null;
+        G.liveTip = null;
+        G.tipCool = {};
+        G.coach = null;
+        G.coachHide = 0;
+        G.rudder = 0;
+        G.spdPrev = G.ship.speed;
+        G.spdDelta = 0;
+        G.snapPulse = 0;
+        G.trimEff = 0;
+        G.assistBest = bs0;
+        G.assistTick = 0.25;
+        G.assistState = null;
 
         if (lv.rival) {
             G.rival = {
@@ -431,8 +455,128 @@
 
         showHud(true);
         updateLevelLabel();
+        initCoach(lv);
         hidePanels();
         refreshHud(true);
+    }
+
+    /* ---------------- 上手任务（只在该关第一次玩时出现） ----------------
+     * 不弹窗、不打断，用一张小卡片列三个动作；做到就打勾。
+     * 检查函数签名 (st, ship, eff)，每帧跑一次，成本可以忽略。
+     * ------------------------------------------------------------ */
+
+    var COACH_TASKS = {
+        1: [
+            {
+                text: "拖动画面把帆摆进金色扇区（或按 ← →）",
+                check: function (st, s) {
+                    return alignedToBest(T.trimBand);
+                }
+            },
+            {
+                text: "保持帆效 85% 以上 2 秒",
+                check: function (st, s, eff) { return eff >= 0.85; },
+                hold: 2
+            }
+        ],
+        2: [
+            {
+                text: "横风更快：把帆收到 60° 以内",
+                check: function (st, s, eff) { return Math.abs(s.boom) <= 60 && eff >= 0.82; }
+            }
+        ],
+        3: [
+            {
+                text: "目标在顶风死区，按 T 抢风",
+                check: function (st, s) { return s.tack !== 0; }
+            },
+            {
+                text: "抢风后把帆效保持 80% 以上 1.5 秒",
+                check: function (st, s, eff) { return s.tack !== 0 && eff >= 0.8; },
+                hold: 1.5
+            }
+        ],
+        4: [
+            {
+                text: "风摆过来了：跟着风玫瑰把帆往偏的一侧放",
+                check: function (st, s, eff) { return eff >= 0.85; }
+            }
+        ],
+        7: [
+            {
+                text: "阵风来了：按 S 坐船尾，帆松一点卸力",
+                check: function (st, s) { return G.wind.gustStage === "gust" && s.crew < -0.5; }
+            }
+        ]
+    };
+
+    function initCoach(lv) {
+        var tasks = COACH_TASKS[lv.id];
+        if (!tasks || save.coach["l" + lv.id]) {
+            paintCoach();
+            return;
+        }
+        G.coach = { list: tasks, index: 0, done: false };
+        paintCoach();
+    }
+
+    function updateCoach(dt) {
+        var c = G.coach;
+        if (!c) return;
+        if (c.done) {
+            G.coachHide -= dt;
+            if (G.coachHide <= 0) { G.coach = null; paintCoach(); }
+            return;
+        }
+        var task = c.list[c.index];
+        if (!task) return;
+        if (!task.check(G.assistState, G.ship, G.trimEff)) {
+            c.hold = 0;
+            return;
+        }
+        if (task.hold) {
+            c.hold = (c.hold || 0) + dt;
+            if (c.hold < task.hold) return;
+        }
+        c.hold = 0;
+        c.index++;
+            if (c.index >= c.list.length) {
+                c.done = true;
+                G.coachHide = 4.5;
+                save.coach["l" + G.level.id] = 1;
+                writeSave();
+                Audio.play("sailFill");
+                toast("上手完成：帆的脾气摸清了", 2.2, "ok");
+            } else {
+            Audio.play("click");
+            toast("好，下一步", 1.2, "ok");
+        }
+        paintCoach();
+    }
+
+    function paintCoach() {
+        var box = document.getElementById("coachCard");
+        var list = document.getElementById("coachList");
+        var title = document.getElementById("coachTitle");
+        if (!box || !list) return;
+        if (!G.coach) { box.hidden = true; return; }
+
+        box.hidden = false;
+        if (title) title.textContent = G.coach.done ? "上手完成" : "上手 " + (G.coach.index + 1) + "/" + G.coach.list.length;
+
+        list.innerHTML = "";
+        G.coach.list.forEach(function (task, i) {
+            var li = document.createElement("li");
+            var done = G.coach.done || i < G.coach.index;
+            li.className = done ? "is-done" : (i === G.coach.index ? "is-now" : "");
+            var mark = document.createElement("i");
+            mark.textContent = done ? "✓" : String(i + 1);
+            li.appendChild(mark);
+            var span = document.createElement("span");
+            span.textContent = task.text;
+            li.appendChild(span);
+            list.appendChild(li);
+        });
     }
 
     /* ---------------- 更新 ---------------- */
@@ -461,6 +605,18 @@
             G.assistBest = bestBoomFor(G.ship.heading, G.ship.speed, wa.x, wa.y);
         }
 
+        /* 速度趋势：给玩家「刚才这一手调对了」的即时反馈 */
+        G.spdTick -= dt;
+        if (G.spdTick <= 0) {
+            G.spdTick = 0.3;
+            G.spdDelta = G.ship.speed - G.spdPrev;
+            G.spdPrev = G.ship.speed;
+        }
+        if (G.snapPulse > 0) G.snapPulse = Math.max(0, G.snapPulse - dt * 2.2);
+
+        updateLiveTip(dt);
+        updateCoach(dt);
+
         updateParticles(dt);
         updateCamera(dt);
         checkGoal();
@@ -482,6 +638,15 @@
             s.crew = clamp(s.crew + cdir * T.crewRate * dt, -1, 1);
         }
 
+        /* 手动微调舵：按住 Q / E 在自动航向上偏一点，松开自动回正 */
+        var rdir = (keys.star ? 1 : 0) - (keys.port ? 1 : 0);
+        if (rdir) {
+            G.rudder = clamp(G.rudder + rdir * T.rudderRate * dt, -T.rudderBias, T.rudderBias);
+        } else if (G.rudder) {
+            var back = T.rudderRate * 1.6 * dt;
+            G.rudder = Math.abs(G.rudder) <= back ? 0 : G.rudder - (G.rudder > 0 ? back : -back);
+        }
+
         /* 帆的实际角度追随目标角，换舷时自然会慢一拍 */
         var rate = T.sailFollowRate * dt;
         var d = s.boomTarget - s.boom;
@@ -494,6 +659,107 @@
             Audio.play("tack");
         }
         if (signNow) s.lastAwaSign = signNow;
+    }
+
+    /* ---------------- 实时教练 ----------------
+     * 只在玩家「明显卡住」时说话，同类提示有冷却，避免刷屏。
+     * 正面反馈（满帆）也会给一条，让玩家知道刚才做对了。
+     * ------------------------------------------------------------ */
+
+    function nearReef() {
+        var s = G.ship, lv = G.level;
+        if (!s || !lv || !lv.reefs) return false;
+        var hv = headingVec(s.heading);
+        for (var i = 0; i < lv.reefs.length; i++) {
+            var r = lv.reefs[i];
+            var dx = r.x - s.x, dy = r.y - s.y;
+            var d = Math.sqrt(dx * dx + dy * dy);
+            if (d > r.r + 140 || d < 0.5) continue;
+            if ((dx * hv.x + dy * hv.y) / d > 0.5) return true;   // 前方 ±60°
+        }
+        return false;
+    }
+
+    function updateLiveTip(dt) {
+        if (G.mode !== "playing") return;
+        if (G.hintTimer > 0) { G.liveTip = null; return; }
+
+        var now = G.clock;
+        if (G.liveTip && now > G.liveTip.until) G.liveTip = null;
+
+        G.tipTick -= dt;
+        if (G.tipTick > 0) return;
+        G.tipTick = 0.6;
+
+        var st = G.assistState, s = G.ship, eff = G.trimEff;
+        if (!st || !s) return;
+
+        var cand = null;
+        if (s.heel > T.heelWarn + 2) {
+            cand = { id: "heel", text: "横倾太大：按 S 往船尾坐，帆再松一点卸力", tone: "warn" };
+        } else if (st.noGo && s.speed < 1.6) {
+            cand = { id: "nogo", text: "顶风走不动：按 T 抢风，沿斜线前进", tone: "warn" };
+        } else if (st.reverse) {
+            cand = { id: "reverse", text: "帆兜到背面了：往另一边拖，或按 T 换舷", tone: "warn" };
+        } else if (st.luffing && s.speed > 0.4) {
+            cand = { id: "luff", text: "帆在抖，风从帆边溜走：微调到金色扇区", tone: "warn" };
+        } else if (nearReef()) {
+            cand = { id: "reef", text: "前头有礁石：提前打舵绕开（Q / E）", tone: "warn" };
+        } else if (eff < 0.5 && G.assistBest && Math.abs(s.boom - G.assistBest.boom) > 20) {
+            cand = { id: "off", text: "帆位偏得多：拖到船边的金色扇区里", tone: "warn" };
+        } else if (eff > 0.9 && alignedToBest(T.trimBand + 2)) {
+            cand = { id: "full", text: "满帆！帆效 " + Math.round(eff * 100) + "%，保持住", tone: "ok" };
+        }
+
+        if (!cand) return;
+        if (G.liveTip && G.liveTip.id === cand.id) {
+            G.liveTip.until = now + 3.5;
+            return;
+        }
+        if (now < (G.tipCool[cand.id] || 0)) return;
+        G.tipCool[cand.id] = now + (cand.id === "full" ? 18 : T.tipCooldown);
+        G.liveTip = { id: cand.id, text: cand.text, tone: cand.tone, until: now + 5.5 };
+    }
+
+    /* 帆位仪表的一行判定：告诉玩家「现在怎么样、下一步怎么调」。
+     * 注意帆角是有符号的（正 = 右舷）：比较时要看「离中线的距离」，
+     * 不能直接相减，否则左舷的帆会把「放」说成「收」。 */
+    function trimAdvice() {
+        var st = G.assistState, s = G.ship, best = G.assistBest;
+        if (!st || !s) return { cls: "", text: "调帆找金色区" };
+        var eff = driveNorm(st);
+
+        if (st.noGo && s.speed < 1.6) return { cls: "is-bad", text: "顶风死区 · 按 T 抢风" };
+        if (st.reverse) return { cls: "is-bad", text: "帆兜反面 · 往另一侧摆" };
+        if (s.heel > T.heelWarn + 3) return { cls: "is-warn", text: "横倾过大 · 按 S 坐船尾" };
+        if (Math.abs(s.boom) < 6) return { cls: "is-warn", text: "帆在中线 · 往两侧摆开" };
+
+        if (best) {
+            var mag = Math.abs(s.boom), bmag = Math.abs(best.boom);
+            var symmetric = st.awaAbs >= 150;
+            var wrongSide = !symmetric && (s.boom >= 0) !== (best.boom >= 0);
+            var gap = bmag - mag;                 // 正 = 还要往外放，负 = 还要往里收
+
+            if (wrongSide) return { cls: "is-warn", text: "帆在另一侧 · 摆到金色区" };
+            if (gap > T.trimBand) return { cls: "is-warn", text: "再放 " + Math.round(gap) + "° 到金色区" };
+            if (gap < -T.trimBand) return { cls: "is-warn", text: "再收 " + Math.round(-gap) + "° 到金色区" };
+        }
+        if (st.luffing) return { cls: "is-warn", text: "帆在抖 · 微调到金色区" };
+        if (eff >= 0.86) return { cls: "is-good", text: "帆位正好 · 吃满风" };
+        if (best && Math.abs(Math.abs(best.boom) - Math.abs(s.boom)) > 4) {
+            var d2 = Math.abs(best.boom) - Math.abs(s.boom);
+            return { cls: "", text: (d2 > 0 ? "再放 " : "再收 ") + Math.round(Math.abs(d2)) + "° 更满" };
+        }
+        return { cls: "", text: "差一点 · 再微调" };
+    }
+
+    /* 帆角是否落在最佳帆角的容差内（顺风时两侧对称，只看张开程度） */
+    function alignedToBest(tol) {
+        var s = G.ship, best = G.assistBest;
+        if (!s || !best) return true;
+        var symmetric = G.assistState && G.assistState.awaAbs >= 150;
+        if (symmetric) return Math.abs(Math.abs(s.boom) - Math.abs(best.boom)) <= tol;
+        return (s.boom >= 0) === (best.boom >= 0) && Math.abs(s.boom - best.boom) <= tol;
     }
 
     function updateShip(dt) {
@@ -521,9 +787,12 @@
             heelPenalty = 1 - (s.heel - T.heelWarn) / (T.heelFlip - T.heelWarn) * 0.55;
         }
 
-        /* 完美配帆：连续高效 2 秒，给一点速度奖励 */
+        /* 完美配帆：连续高效 2 秒，给一点速度奖励。要求帆角真的在金色区里，
+         * 不能靠「帆效曲线顶部很平」蒙过去 */
         var eff = driveNorm(st);
-        if (eff > 0.88 && s.speed > 1) G.trimTime += dt;
+        G.trimEff = eff;
+        var aligned = alignedToBest(T.trimBand);
+        if (eff > 0.88 && aligned && s.speed > 1) G.trimTime += dt;
         else G.trimTime = Math.max(0, G.trimTime - dt * 2);
         var trimBonus = G.trimTime > 2 ? 1.06 : 1;
 
@@ -580,11 +849,8 @@
         }
         G.warnTimer -= dt;
 
-        /* 顶风死区提示 */
-        if (st.noGo && s.speed < 1.2 && G.warnTimer <= -1) {
-            G.warnTimer = 2.2;
-            toast("顶风走不动：按 T 抢风，斜着走", 2.4, "warn");
-        }
+        /* 顶风死区不再弹 toast：顶部教练条会持续给出「按 T 抢风」，
+         * 两处同时说话反而互相打架。 */
 
         /* 尾迹 */
         s.trailTimer -= dt;
@@ -620,8 +886,8 @@
             s.tack = 0;
         }
 
-        if (s.tack === 0) return deg2rad(goalB);
-        return deg2rad(G.wind.fromDeg + s.tack * T.tackOffset);
+        if (s.tack === 0) return deg2rad(goalB + G.rudder);
+        return deg2rad(G.wind.fromDeg + s.tack * T.tackOffset + G.rudder * 0.6);
     }
 
     /* 抢风按钮：0 → 贴近目标那一侧 → 另一侧 → 回直航 */
@@ -1255,32 +1521,92 @@
     }
 
     function drawAssist(sx, sy, heading, boomDeg) {
-        /* 吃风角提示：一段金色弧 + 一条指向最佳帆角的虚线 */
+        /* 船边的「帆角度盘」：把抽象的帆效百分比变成看得见的扇区。
+         *   - 淡弧：帆杆能摆到的全部范围（船尾方向左右各 85°）
+         *   - 金弧：最佳帆角 ±trimBand，帆杆停在里面就是吃满风
+         *   - 虚线 + 小点：当前帆杆指向
+         *   - 拖动时在端点显示角度读数
+         */
+        if (!G.ship) return;
         var best = G.assistBest;
-        if (!best) return;
-        var refAng = heading - Math.PI / 2;   // 船首在屏幕上的角度
-        var span = deg2rad(best.boom);
-        /* 帆杆在船尾侧：中线方向 = 船首反方向，boom 为正再顺时针偏 */
-        var a0 = refAng + Math.PI;
-        var a1 = a0 - span;
+        var hullAng = heading - Math.PI / 2;
+        var maxR = deg2rad(T.sailMax);
+        var mastX = 4;
+
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(hullAng);
+
+        ctx.beginPath();
+        ctx.arc(mastX, 0, 84, Math.PI - maxR, Math.PI + maxR);
+        ctx.strokeStyle = "rgba(224,199,155,0.15)";
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        if (best) {
+            var bandR = deg2rad(T.trimBand);
+            var bMid = Math.PI - deg2rad(best.boom);
+            var good = G.assistState && driveNorm(G.assistState) > 0.86;
+            ctx.beginPath();
+            ctx.arc(mastX, 0, 84, bMid - bandR, bMid + bandR);
+            ctx.strokeStyle = good
+                ? "rgba(255,232,168," + (0.85 + Math.sin(G.clock * 5) * 0.15).toFixed(2) + ")"
+                : "rgba(255,226,150,0.62)";
+            ctx.lineWidth = good ? 5 : 3.5;
+            ctx.lineCap = "round";
+            ctx.stroke();
+
+            /* 磁吸成功时金弧向外扩散一圈 */
+            if (G.snapPulse > 0) {
+                ctx.beginPath();
+                ctx.arc(mastX, 0, 84 + (1 - G.snapPulse) * 18, bMid - bandR, bMid + bandR);
+                ctx.strokeStyle = "rgba(255,236,190," + (G.snapPulse * 0.5).toFixed(2) + ")";
+                ctx.lineWidth = 6;
+                ctx.stroke();
+            }
+        }
+        ctx.restore();
+
+        /* 当前帆杆的延长虚线 */
+        var ang = hullAng + Math.PI - deg2rad(boomDeg);
+        var tipR = 92;
+        var tipX = sx + Math.cos(ang) * tipR;
+        var tipY = sy + Math.sin(ang) * tipR;
 
         ctx.save();
         ctx.beginPath();
-        ctx.arc(sx, sy, 60, Math.min(a0, a1), Math.max(a0, a1));
-        ctx.strokeStyle = "rgba(224,199,155,0.26)";
-        ctx.lineWidth = 2;
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.moveTo(sx, sy);
-        var tipX = sx + Math.cos(a1) * 62;
-        var tipY = sy + Math.sin(a1) * 62;
+        ctx.moveTo(sx + Math.cos(ang) * 30, sy + Math.sin(ang) * 30);
         ctx.lineTo(tipX, tipY);
         ctx.setLineDash([4, 5]);
-        ctx.strokeStyle = "rgba(255,226,170,0.5)";
-        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = "rgba(255,226,170,0.45)";
+        ctx.lineWidth = 1.3;
         ctx.stroke();
         ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.arc(tipX, tipY, 2.6, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(255,226,170,0.85)";
+        ctx.fill();
+
+        /* 拖拽时显示角度，边拖边知道自己摆到多少度 */
+        if (pointer.dragging) {
+            var label = Math.round(Math.abs(boomDeg)) + "°";
+            ctx.font = "600 12px 'SF Mono', Menlo, monospace";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            var tw = ctx.measureText(label).width + 14;
+            var bx = clamp(tipX, 24, W - 24);
+            var by = clamp(tipY, 24, H - 24);
+            ctx.fillStyle = "rgba(12,22,20,0.82)";
+            if (ctx.roundRect) {
+                ctx.beginPath();
+                ctx.roundRect(bx - tw / 2, by - 11, tw, 22, 7);
+                ctx.fill();
+            } else {
+                ctx.fillRect(bx - tw / 2, by - 11, tw, 22);
+            }
+            ctx.fillStyle = "#fff4df";
+            ctx.fillText(label, bx, by + 0.5);
+        }
         ctx.restore();
     }
 
@@ -1647,6 +1973,14 @@
         hud.rivalTxt = document.getElementById("rivalTxt");
         hud.tackChip = document.getElementById("tackChip");
         hud.dbg = document.getElementById("dbgOut");
+        hud.trimBox = document.getElementById("trimBox");
+        hud.trimDeg = document.getElementById("trimDeg");
+        hud.trimBest = document.getElementById("trimBest");
+        hud.trimNow = document.getElementById("trimNow");
+        hud.trimMsg = document.getElementById("trimMsg");
+        hud.spdTrend = document.getElementById("spdTrend");
+        hud.rudderChip = document.getElementById("rudderChip");
+        hud.coachCard = document.getElementById("coachCard");
     }
 
     function showHud(on) {
@@ -1665,8 +1999,10 @@
         var lv = G.level;
         hud.levelName.textContent = lv.id + " · " + lv.name;
         hud.levelSub.textContent = lv.sub;
+        /* 开头几秒显示本关目标，之后提示条交给实时教练 */
         if (hud.hint) {
             hud.hint.textContent = lv.hint || "";
+            hud.hint.classList.remove("is-warn");
             hud.hint.classList.add("is-on");
         }
     }
@@ -1724,6 +2060,37 @@
             hud.tackChip.textContent = label;
             hud.tackChip.classList.toggle("is-tack", s.tack !== 0);
         }
+        if (hud.rudderChip) {
+            var onR = Math.abs(G.rudder) > 2;
+            hud.rudderChip.hidden = !onR;
+            if (onR) {
+                hud.rudderChip.textContent = "舵 " + (G.rudder > 0 ? "右 " : "左 ") + Math.round(Math.abs(G.rudder)) + "°";
+            }
+        }
+
+        /* 帆位仪表：金色带 = 最佳帆角，白针 = 现在的帆角，一行字说明该往哪调 */
+        if (hud.trimNow && G.assistBest) {
+            var span = T.sailMax * 2;
+            hud.trimNow.style.left = ((s.boom + T.sailMax) / span * 100).toFixed(1) + "%";
+            var b0 = (G.assistBest.boom - T.trimBand + T.sailMax) / span * 100;
+            hud.trimBest.style.left = b0.toFixed(1) + "%";
+            hud.trimBest.style.width = (T.trimBand * 2 / span * 100).toFixed(1) + "%";
+            if (hud.trimDeg) {
+                hud.trimDeg.textContent = Math.round(Math.abs(s.boom)) + "°" +
+                    (s.boom > 1 ? "右" : (s.boom < -1 ? "左" : ""));
+            }
+            var adv = trimAdvice();
+            if (hud.trimMsg) hud.trimMsg.textContent = adv.text;
+            if (hud.trimBox) hud.trimBox.className = "trim-box" + (adv.cls ? " " + adv.cls : "");
+        }
+
+        if (hud.spdTrend) {
+            var d = G.spdDelta;
+            var up = d > 0.12, down = d < -0.12;
+            hud.spdTrend.textContent = up ? "▲" : (down ? "▼" : "–");
+            hud.spdTrend.className = "spd-trend" + (up ? " is-up" : (down ? " is-down" : ""));
+        }
+
         if (hud.rivalRow && G.rival) {
             hud.rivalRow.hidden = false;
             var rd = Math.round(dist(G.rival.x, G.rival.y, G.level.goal.x, G.level.goal.y));
@@ -1733,7 +2100,17 @@
         }
 
         if (hud.hint) {
-            hud.hint.classList.toggle("is-on", G.hintTimer > 0);
+            var hintTxt = "";
+            var hintWarn = false;
+            if (G.hintTimer > 0 && G.level) {
+                hintTxt = G.level.hint || "";
+            } else if (G.liveTip) {
+                hintTxt = G.liveTip.text;
+                hintWarn = G.liveTip.tone === "warn";
+            }
+            if (hud.hint.textContent !== hintTxt) hud.hint.textContent = hintTxt;
+            hud.hint.classList.toggle("is-on", !!hintTxt);
+            hud.hint.classList.toggle("is-warn", hintWarn);
         }
 
         /* 调试读数：?debug=1 时把关键物理量写进画面左下角 */
@@ -1887,7 +2264,7 @@
     function pauseGame() {
         if (G.mode !== "playing" && G.mode !== "countdown") return;
         G.manualPaused = true;
-        keys.left = keys.right = keys.fwd = keys.back = false;
+        keys.left = keys.right = keys.fwd = keys.back = keys.port = keys.star = false;
         document.getElementById("pauseOv").hidden = false;
         showHud(false);
     }
@@ -1965,6 +2342,12 @@
                     e.preventDefault();
                     if (!e.repeat && G.ship) G.ship.crew = clamp(G.ship.crew - 0.1, -1, 1);
                 }
+            } else if (k === "q" || k === "Q") {
+                keys.port = true;
+                if (G.mode === "playing") e.preventDefault();
+            } else if (k === "e" || k === "E") {
+                keys.star = true;
+                if (G.mode === "playing") e.preventDefault();
             } else if (k === "t" || k === "T") {
                 if (G.mode === "playing") { e.preventDefault(); pressTack(); }
             } else if (k === "p" || k === "P" || k === "Escape") {
@@ -1986,6 +2369,8 @@
             else if (k === "ArrowRight" || k === "d" || k === "D") keys.right = false;
             else if (k === "ArrowUp" || k === "w" || k === "W") keys.fwd = false;
             else if (k === "ArrowDown" || k === "s" || k === "S") keys.back = false;
+            else if (k === "q" || k === "Q") keys.port = false;
+            else if (k === "e" || k === "E") keys.star = false;
         });
 
         canvas.addEventListener("pointerdown", function (e) {
@@ -2011,8 +2396,30 @@
             setBoomFromPointer(p);
         });
 
-        canvas.addEventListener("pointerup", function () { pointer.down = false; pointer.dragging = false; });
+        canvas.addEventListener("pointerup", function () {
+            /* 松手时如果已经离最佳帆角很近，轻轻吸过去 —— 给一点「档位」的手感 */
+            if (pointer.dragging) snapBoomToBest();
+            pointer.down = false;
+            pointer.dragging = false;
+        });
         canvas.addEventListener("pointercancel", function () { pointer.down = false; pointer.dragging = false; });
+
+        /* 帆角磁吸：只在 trimBand 以内生效，且不是每次都吸（避免抢控制权） */
+        function snapBoomToBest() {
+            var s = G.ship;
+            if (!s || !G.assistBest) return;
+            var target = G.assistBest.boom;
+            /* 顺风两侧对称：保留玩家当前那一侧，别把帆甩到另一边 */
+            if (G.assistState && G.assistState.awaAbs >= 150) {
+                target = (s.boomTarget >= 0 ? 1 : -1) * Math.abs(target);
+            }
+            var d = s.boomTarget - target;
+            if (Math.abs(d) > 0.5 && Math.abs(d) <= T.trimBand) {
+                s.boomTarget = target;
+                G.snapPulse = 1;
+                Audio.play("click");
+            }
+        }
 
         var tb = document.getElementById("tackBtn");
         if (tb) {
@@ -2024,9 +2431,12 @@
 
         bindHoldButton("crewFwd", function () { keys.fwd = true; }, function () { keys.fwd = false; });
         bindHoldButton("crewAft", function () { keys.back = true; }, function () { keys.back = false; });
+        bindHoldButton("rudderPort", function () { keys.port = true; }, function () { keys.port = false; });
+        bindHoldButton("rudderStar", function () { keys.star = true; }, function () { keys.star = false; });
 
         window.addEventListener("blur", function () {
             keys.left = keys.right = keys.fwd = keys.back = false;
+            keys.port = keys.star = false;
             pointer.down = false;
             if (G.mode === "playing" && !isFrozen() && !(gate && gate.locked)) pauseGame();
         });
@@ -2244,7 +2654,7 @@
             note: "已经航行了 5 分钟，答完这道题才能回到船上。",
             onLock: function () {
                 G.gatePaused = true;
-                keys.left = keys.right = keys.fwd = keys.back = false;
+                keys.left = keys.right = keys.fwd = keys.back = keys.port = keys.star = false;
                 pointer.down = false;
             },
             onUnlock: function () {

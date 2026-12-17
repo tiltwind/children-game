@@ -43,6 +43,9 @@ function checkBadges(extra) {
     if (bosses.every(function (l) { return st.levels[l.id].completed; })) add('boss-all');
     if (LEVELS.every(function (l) { return st.levels[l.id].completed; })) add('clear-all');
     if (streakDays() >= 3) add('streak3');
+    if (extra.sprint) add('sprint-first');
+    if (extra.maxMult >= 3) add('sprint-fire');
+    if (extra.sprintScore >= 800) add('sprint-800');
     if (unlocked.length) {
         save();
         unlocked.forEach(function (id) {

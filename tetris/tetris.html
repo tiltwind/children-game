@@ -33,6 +33,7 @@
         <div class="layout">
             <div class="stage">
                 <canvas id="gameCanvas" width="300" height="600"></canvas>
+                <div class="banner" id="banner" aria-hidden="true"></div>
                 <div class="toast" id="toast" aria-live="polite"></div>
             </div>
 
@@ -41,18 +42,27 @@
                     <div class="hud-item">
                         <span class="hud-label">分数</span>
                         <span class="hud-value" id="score">0</span>
+                        <span class="hud-sub" id="bestValue">最高 0</span>
                     </div>
                     <div class="hud-item">
                         <span class="hud-label" id="goalLabel">等级</span>
                         <span class="hud-value" id="goalValue">1</span>
                     </div>
                     <div class="hud-item">
+                        <span class="hud-label">连击</span>
+                        <span class="hud-value" id="comboValue">－</span>
+                    </div>
+                    <div class="hud-item">
                         <span class="hud-label">时间</span>
                         <span class="hud-value" id="timeValue">0:00</span>
                     </div>
-                    <div class="hud-item is-next">
+                    <div class="hud-item is-slot">
+                        <span class="hud-label">暂存 C</span>
+                        <canvas id="holdCanvas" class="slot-canvas" width="64" height="64"></canvas>
+                    </div>
+                    <div class="hud-item is-slot">
                         <span class="hud-label">下一个</span>
-                        <canvas id="nextCanvas" width="80" height="80"></canvas>
+                        <canvas id="nextCanvas" class="slot-canvas" width="64" height="64"></canvas>
                     </div>
                 </div>
 
@@ -67,12 +77,13 @@
                     <button type="button" data-act="right" aria-label="右移">→</button>
                     <button type="button" data-act="down" aria-label="下移">↓</button>
                     <button type="button" data-act="drop" aria-label="速降">⇩</button>
+                    <button type="button" data-act="hold" aria-label="暂存方块">存</button>
                 </div>
             </aside>
         </div>
 
         <div class="instructions">
-            <p>← → 移动,&nbsp; ↓ 下落,&nbsp; ↑ 旋转,&nbsp; 空格 速降,&nbsp; P 暂停,&nbsp; R 重开</p>
+            <p>← → 移动,&nbsp; ↓ 下落,&nbsp; ↑ 旋转,&nbsp; 空格 速降,&nbsp; C 暂存,&nbsp; P 暂停,&nbsp; R 重开</p>
         </div>
     </div>
     <script src="../twenty-four/js/core.js"></script>

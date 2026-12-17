@@ -30,7 +30,7 @@
       <div class="hero">
         <div class="keycap keycap-big">
           <div class="kc-face">
-            <span class="kc-label">50 关 · 10 章 · 每行第 5 关是总结战</span>
+            <span class="kc-label">50 关 · 10 章 · 每行第 5 关是总结战 · 另有 60 秒冲刺</span>
             <h1>把键盘<br>练成第二双手</h1>
             <p class="type-line"><span id="typeDemo"></span><span class="caret"></span></p>
           </div>
@@ -52,6 +52,19 @@
         <span class="flow-step" data-flow="token"><b>2</b><em>换一张券</em><i id="flowToken">练习券 0 / 1</i></span>
         <span class="flow-arrow">→</span>
         <span class="flow-step" data-flow="game"><b>3</b><em>玩一局</em><i>消耗 1 张练习券</i></span>
+      </div>
+
+      <!-- 随时开打：不消耗练习券的冲刺模式 -->
+      <div class="sprint-card">
+        <div class="sprint-main">
+          <span class="sprint-kicker">随时开打 · 不消耗练习券</span>
+          <h3>60 秒冲刺 <em>连击不断，分数翻倍</em></h3>
+          <p>用 <b id="sprintLevel">第 01 关《F 与 J》</b> 的内容打一分钟：速度一路加快，5 连击双倍、12 连击三倍、24 连击四倍，金色字母分数再翻一倍。</p>
+        </div>
+        <div class="sprint-side">
+          <div class="sprint-best"><b id="sprintBest">—</b><span>这关的冲刺最佳</span></div>
+          <button class="solid-btn" type="button" data-action="sprint">开始冲刺</button>
+        </div>
       </div>
 
       <div class="levels-head">
@@ -139,6 +152,11 @@
       </div>
 
       <div class="stat-grid" id="gStats"></div>
+
+      <div class="card-block">
+        <h3>最常打错的键 <em>点一下就能专门补</em></h3>
+        <div class="weak-list" id="gWeak"></div>
+      </div>
 
       <div class="card-block">
         <h3>最近七天 <em>每天练了多少下</em></h3>

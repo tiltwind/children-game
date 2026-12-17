@@ -51,6 +51,12 @@ function renderMap() {
 
     if (LEVELS.map(function (l) { return l.id; }).indexOf(S.selected) < 0) S.selected = defaultLevelId();
 
+    /* 冲刺卡片跟着当前选中的关卡走：用它这一关的键位或词库 */
+    var spLevel = LEVELS.filter(function (l) { return l.id === S.selected; })[0] || LEVELS[0];
+    els.sprintLevel.textContent = '第 ' + spLevel.no + ' 关《' + spLevel.name + '》';
+    var spBest = st.levels[spLevel.id].sprintBest || 0;
+    els.sprintBest.textContent = spBest ? spBest + ' 分' : '还没打过';
+
     var done = LEVELS.filter(function (l) { return st.levels[l.id].completed; }).length;
     var bosses = bossLevels();
     var bossDone = bosses.filter(function (l) { return st.levels[l.id].completed; }).length;

@@ -39,7 +39,7 @@ _build_zombie/  _test-*.html           ← 开发层：生成工作区与自检�
 ```html
 <head>
   <link rel="stylesheet" href="../playclock/playclock.css">  <!-- 全站计时 -->
-  <link rel="stylesheet" href="../limit/limit.css">          <!-- 限次徽标/锁屏 -->
+  <link rel="stylesheet" href="../limit/limit.css">          <!-- 轮次进度/徽标/锁屏 -->
   <link rel="stylesheet" href="../gate/gate.css">            <!-- 门禁遮罩 -->
   <link rel="stylesheet" href="../gate/challenges.css">      <!-- 题面通用样式 -->
   <!-- 游戏自己的样式 -->
@@ -67,7 +67,7 @@ _build_zombie/  _test-*.html           ← 开发层：生成工作区与自检�
 | 键 | 归属 | 内容 |
 | --- | --- | --- |
 | `shutu.playclock.v1` | 共享 | `day`、`playedMs`、`breakUntil` |
-| `shutu.limit.v1` | 共享 | `games.<id>.{plays, lockUntil}` |
+| `shutu.limit.v2` | 共享 | `round`、`games.<id>.plays`（本轮次数） |
 | `shutu.gate.v1` | 共享 | 按页面路径分档的计时 / `passed` / `pending`，以及全站 `pending` |
 | `shutu.gun-game.v2`(+`.mute`) | 游戏 | 信用点、评级、解锁、强化 |
 | `shutu.racing.v1`(+`.mute.v1`) | 游戏 | `best`、`stars`、`unlocked`、`car`、`surface` |
@@ -77,6 +77,7 @@ _build_zombie/  _test-*.html           ← 开发层：生成工作区与自检�
 | `poem.best.v1` / `poem.sound.v1` | 游戏 | 最高连对 / 音效 |
 | `shutu.english.v1` | 游戏 | 八关进度：`levels.<id>.{best, stars, plays}` |
 | `shutu.sailing.v1` / `.mute.v1` / `.music.v1` | 游戏 | `stars`、`best`（各关最佳用时）、`assist`（帆角提示开关）/ 音效 / BGM |
+| `shutu.idiom.v1` / `shutu.idiom.settings.v1` | 游戏 | 100 关进度、星级、已学成语、1/3/7 天错题复习、徽章、冲刺最好成绩 / 音效与朗读开关 |
 
 约定：共享键用 `shutu.<模块>.v1`；游戏键用 `shutu.<game-id>.v<N>`；早期小游戏用 `<game>.<field>.v1`（如 `poem.*`、`tf24.*`）属历史遗留，**新游戏统一走 `shutu.<id>.vN`**。
 
@@ -84,10 +85,10 @@ _build_zombie/  _test-*.html           ← 开发层：生成工作区与自检�
 
 `index.html` 由两块组成，改卡片时两块都要照顾到：
 
-1. **页头**：标题、副标题、两条规则文案（必须与实际参数一致：30/10、5 次/15 分钟）。
-2. **卡片网格**（`main.grid`）：每张卡 `a.card[data-game]`，含封面、`card-index` 编号、名称、描述、标签、进入提示；封面固定取自 `covers/<id>.jpg`。网格下方是页脚，硬编码「共 N 个游戏」，新增游戏时需手动改。
+1. **页头**：标题、副标题、两条规则文案（必须与实际参数一致：30/10、每轮每游戏 5 次且 14 个游戏都玩过才算一轮）。
+2. **卡片网格**（`main.grid`）：默认每行 4 列紧凑卡片（≤1080px 三列、≤780px 双列、≤520px 单列），每张卡 `a.card[data-game]`，含封面、`card-index` 编号、名称、描述、标签、进入提示；封面固定取自 `covers/<id>.jpg`。网格下方是页脚，硬编码「共 N 个游戏」，新增游戏时需手动改。
 
-`limit.js` 在首页会扫描所有 `a.card` 挂锁屏与倒计时，因此**卡片必须带 `data-game`，且 id 与 `limit/limit.js` 的 `GAMES` 表一致**，否则该游戏的限次状态不会在首页显示。
+`limit.js` 在首页会插入「第 N 轮 · 已玩 x / 14」进度面板，并扫描所有 `a.card` 挂角标与锁屏，因此**卡片必须带 `data-game`，且 id 与 `limit/limit.js` 的 `GAMES` 表一致**，否则该游戏既不会显示限次状态，也会让这一轮永远凑不齐。
 
 ## 6. 开发层文件
 

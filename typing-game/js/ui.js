@@ -13,7 +13,8 @@ var els = {
     gGoalBar: $('#gGoalBar'), gGoalText: $('#gGoalText'), field: $('#field'), fieldTip: $('#fieldTip'),
     gameOverlay: $('#gameOverlay'), gameKeys: $('#gameKeys'),
     gRankName: $('#gRankName'), gRankBar: $('#gRankBar'), gRankXp: $('#gRankXp'), gStats: $('#gStats'),
-    gChart: $('#gChart'), gBadges: $('#gBadges'), gBadgeCount: $('#gBadgeCount'), gRecords: $('#gRecords'),
+    gChart: $('#gChart'), gBadges: $('#gBadges'), gBadgeCount: $('#gBadgeCount'), gRecords: $('#gRecords'), gWeak: $('#gWeak'),
+    sprintLevel: $('#sprintLevel'), sprintBest: $('#sprintBest'),
     toasts: $('#toasts'), modal: $('#modal'), modalTitle: $('#modalTitle'), modalText: $('#modalText'),
     modalOk: $('#modalOk'), modalCancel: $('#modalCancel'), sfxBtn: $('#sfxBtn'), musicBtn: $('#musicBtn'), fx: $('#fx')
 };

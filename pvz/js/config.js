@@ -107,6 +107,9 @@ window.PVZ = window.PVZ || {};
   PVZ.PLANTS.forEach(function (p) { PVZ.PLANT_MAP[p.id] = p; });
 
   // ---------- 僵尸表 ----------
+  // 僵尸全局移动速度系数：1 = 原始速度，0.5 = 移动速度减半（不改各僵尸相对快慢）
+  PVZ.ZOMBIE_SPEED_MUL = 0.5;
+
   PVZ.ZOMBIES = {
     normal: {
       id: "normal", name: "普通僵尸",

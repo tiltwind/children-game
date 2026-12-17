@@ -16,9 +16,34 @@ function makePractice(level) {
     return out;
 }
 
+/* 弱键特训：拿最近打错最多的几个键，临时拼一节课 —— 不算进 50 关，也不解锁新内容 */
+function weakLevel() {
+    var weak = weakKeys(6);
+    if (weak.length < 2) return null;
+    var keys = weak.map(function (w) { return w.key; });
+    var names = keys.map(function (k) { return k.toUpperCase(); }).join('、');
+    return {
+        id: 'weak', no: '练', name: '弱键特训', tag: '特训',
+        desc: '这些是你最近打错最多的键：' + names + '。这一节只练它们，慢一点按准，比按快重要。',
+        hint: '按错不要紧，看清手指再落。',
+        keys: keys, words: null, caps: false, review: false,
+        chapterIndex: 0, chapterNo: '', chapterName: '', chapterSub: '',
+        practice: { len: Math.max(12, keys.length * 3), acc: 80 },
+        game: { mode: 'letters', target: 0, time: 0, speed: 40, spawn: 2.4, ramp: 0.4, lives: 3 }
+    };
+}
+
+function levelById(id) {
+    if (id === 'weak') return weakLevel();
+    return LEVELS.filter(function (l) { return l.id === id; })[0];
+}
+
 function startPractice(levelId) {
-    var level = LEVELS.filter(function (l) { return l.id === levelId; })[0];
-    if (!level) return;
+    var level = levelById(levelId);
+    if (!level) {
+        if (levelId === 'weak') toast('还没有足够的错键记录，先玩一局再来特训。', true);
+        return;
+    }
     S.level = level;
     S.selected = level.id;
     pr = { tokens: makePractice(level), ti: 0, ci: 0, correct: 0, errors: 0, combo: 0, maxCombo: 0, start: 0, elapsed: 0, done: false, keyEls: {} };
@@ -187,6 +212,7 @@ function inputPractice(ch) {
     } else {
         pr.errors++;
         pr.combo = 0;
+        trackKeyError(cur);
         sfx('error');
         renderPractice();
         var target = pr.keyEls[lv(cur)];
@@ -248,7 +274,7 @@ function finishPractice() {
         '<div><b>' + pr.maxCombo + '</b><span>最长连击</span></div>' +
         '</div>' +
         '<div class="result-actions">' +
-        (pass ? '<button class="btn is-primary" type="button" data-action="play" data-level="' + level.id + '">进入游戏</button>' : '') +
+        (pass && level.id !== 'weak' ? '<button class="btn is-primary" type="button" data-action="play" data-level="' + level.id + '">进入游戏</button>' : '') +
         '<button class="btn' + (pass ? '' : ' is-primary') + '" type="button" data-action="practice" data-level="' + level.id + '">再练一遍</button>' +
         '<button class="btn" type="button" data-action="map">返回地图</button>' +
         '</div>' +

@@ -191,14 +191,14 @@
    * 敌人
    * ============================================================ */
   function createEnemy(typeId, x, y, world, opts) {
-    var def = C.ENEMIES[typeId];
-    if (!def) def = C.ENEMIES.g;
+    var base = C.ENEMIES[typeId] || C.ENEMIES.g;
     var diff = world.difficulty || C.DIFFICULTY.standard;
-    var hpMul = diff.enemyHp || 1;
+    // 每名敌人拿一份按难度缩放过的定义副本，不动全局常量
+    var def = world.scaleEnemyDef ? world.scaleEnemyDef(base) : base;
     var e = {
       type: typeId, def: def, name: def.name,
       x: x, y: y, r: def.r,
-      hp: Math.round(def.hp * hpMul), maxHp: Math.round(def.hp * hpMul),
+      hp: def.hp, maxHp: def.hp,
       angle: U.rand(0, Math.PI * 2),
       state: 'idle', alerted: false,
       lastSeen: { x: x, y: y }, lastSeenT: 0,
@@ -384,6 +384,12 @@
     if (e.boss) { updateBoss(e, dt, world); return; }
 
     var sees = canSee(e, p, map);
+    // 同时上阵名额满了以后，远处的人不再自行参战（守在原位待命，等前面的人倒下补位）；
+    // 但贴到跟前的人一定会打你，不会出现「站在你面前却不开枪」的傻样。
+    if (sees && !e.alerted && world.activeBudget() <= 0 &&
+        U.dist(e.x, e.y, p.x, p.y) > C.AI.pointBlank) {
+      sees = false;
+    }
     if (sees) {
       e.lastSeen.x = p.x; e.lastSeen.y = p.y;
       e.lastSeenT = 0;
@@ -392,8 +398,9 @@
       // 全队电台：把目击坐标同步给所有同伴（包括还没被惊动的人）
       if (world.reportSight) world.reportSight(e);
     }
-    // 全员知情模式：看不见也始终拿得到玩家的实时坐标，不存在「找不到目标」
-    if (C.AI.alwaysKnow && p.alive) {
+    // 全员知情模式：已经上阵的人永远拿得到玩家的实时坐标，不存在「找不到目标」。
+    // 还没轮到上阵的人由 world.wakeNearest() 按距离补位，免得十几条枪一起压上来。
+    if (C.AI.alwaysKnow && p.alive && e.alerted) {
       e.lastSeen.x = p.x;
       e.lastSeen.y = p.y;
       e.lastSeenT = 0;
@@ -582,7 +589,7 @@
 
     if (e.hp < e.maxHp * 0.5 && e.phase === 1) {
       e.phase = 2;
-      e.def = Object.assign({}, C.ENEMIES.b, { interval: 0.62, burst: 12, speed: 62, aim: 0.3 });
+      e.def = world.scaleEnemyDef(C.ENEMIES.b, { interval: 0.62, burst: 12, speed: 62, aim: 0.3 });
       world.toast('「铁颚」进入狂暴');
       world.shake(0.35, 10);
     }
@@ -600,7 +607,7 @@
     e.aimTarget = Math.atan2(p.y - e.y, p.x - e.x);
 
     if (e.bossMode === 'charge') {
-      moveEnemy(e, map, dt, p.x, p.y, C.ENEMIES.b.speed * 1.9, world);
+      moveEnemy(e, map, dt, p.x, p.y, e.def.speed * 1.9, world);
       if (d < e.r + p.r + 10 && e.chargeHit !== true) {
         e.chargeHit = true;
         world.hurtPlayer(18 * e.dmgMul, e);

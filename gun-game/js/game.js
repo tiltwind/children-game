@@ -39,17 +39,45 @@
     return Math.max(lo, Math.min(hi, n));
   }
 
+  function blankProgress() {
+    var prog = {};
+    C.DIFFICULTIES.forEach(function (d) { prog[d.id] = {}; });
+    return prog;
+  }
+
   function defaultProfile() {
     return {
-      v: 2,
+      v: 3,
       credits: 60,
-      missions: {},
+      progress: blankProgress(),
       unlocked: { smg: true, shotgun: false, dmr: false },
       upgrades: { damage: 0, reload: 0, speed: 0, hp: 0, armor: 0 },
       supplies: { grenade: 0, medkit: 0 },
       loadout: ['pistol', 'smg'],
       difficulty: 'standard'
     };
+  }
+
+  // 某个难度下的关卡记录表（不存在就建一个空表）
+  function tierProgress(profile, tierId) {
+    if (!profile.progress || typeof profile.progress !== 'object') profile.progress = blankProgress();
+    if (!profile.progress[tierId]) profile.progress[tierId] = {};
+    return profile.progress[tierId];
+  }
+
+  // 把存档里的关卡记录复制到目标表：坏数据一律丢弃
+  function readRecords(src, out) {
+    if (!src || typeof src !== 'object') return;
+    C.MISSIONS.forEach(function (m) {
+      var r = src[m.id];
+      if (!r || !r.done) return;
+      out[m.id] = {
+        done: true,
+        best: ['S', 'A', 'B', 'C'].indexOf(r.best) >= 0 ? r.best : 'C',
+        time: Math.max(0, num(r.time)),
+        plays: clampInt(r.plays, 1, 999)
+      };
+    });
   }
 
   function loadProfile() {
@@ -72,17 +100,13 @@
       p.supplies.grenade = clampInt(raw.supplies.grenade, 0, 8);
       p.supplies.medkit = clampInt(raw.supplies.medkit, 0, 6);
     }
-    if (raw.missions && typeof raw.missions === 'object') {
-      C.MISSIONS.forEach(function (m) {
-        var r = raw.missions[m.id];
-        if (!r || !r.done) return;
-        p.missions[m.id] = {
-          done: true,
-          best: ['S', 'A', 'B', 'C'].indexOf(r.best) >= 0 ? r.best : 'C',
-          time: Math.max(0, num(r.time)),
-          plays: clampInt(r.plays, 1, 999)
-        };
+    if (raw.progress && typeof raw.progress === 'object') {
+      C.DIFFICULTIES.forEach(function (d) {
+        readRecords(raw.progress[d.id], p.progress[d.id]);
       });
+    } else if (raw.missions && typeof raw.missions === 'object') {
+      // 旧版（v2）进度是五档共用的，迁移到「标准」档，其余档位从第一关重新开始
+      readRecords(raw.missions, p.progress.standard);
     }
     if (Array.isArray(raw.loadout)) {
       var list = [];
@@ -120,7 +144,7 @@
   function goBriefing(id) {
     var idx = -1;
     for (var i = 0; i < C.MISSIONS.length; i++) if (C.MISSIONS[i].id === id) idx = i;
-    if (idx < 0 || !UI.unlocked(game.profile, idx)) return;
+    if (idx < 0 || !UI.unlocked(game.profile, idx, game.difficulty.id)) return;
     game.state = 'briefing';
     UI.showBriefing(C.MISSIONS[idx], game.profile, game.difficulty);
   }
@@ -135,7 +159,7 @@
     var idx = -1;
     for (var i = 0; i < C.MISSIONS.length; i++) if (C.MISSIONS[i].id === id) idx = i;
     if (idx < 0) return false;
-    if (!UI.unlocked(game.profile, idx) && !/[?&]unlock=1/.test(location.search)) return false;
+    if (!UI.unlocked(game.profile, idx, game.difficulty.id) && !/[?&]unlock=1/.test(location.search)) return false;
     var mission = C.MISSIONS[idx];
 
     // 校验携带武器
@@ -185,7 +209,7 @@
     UI.hideScreens();
     UI.setWorld(game.world);
     UI.showHUD();
-    UI.banner(mission.code + ' · ' + mission.name);
+    UI.banner(mission.code + ' · ' + mission.name + ' · ' + game.difficulty.name);
 
     Audio.init();
     Audio.play('ui');
@@ -342,12 +366,17 @@
     var stats = w.ratingDetail();
 
     if (failed) {
+      /* 阵亡也算玩过一局：一局结束就计一次，胜负都算 */
+      if (root.GameLimit && typeof root.GameLimit.count === 'function') {
+        try { root.GameLimit.count('gun-game'); } catch (e) { /* noop */ }
+      }
       game.state = 'results';
       game.firing = false;
       UI.hideHUD();
       UI.showResults({
         failed: true,
         mission: mission,
+        difficulty: game.difficulty,
         reason: '行动人员在任务中阵亡，本次行动被迫中止。',
         stats: stats,
         nextId: null
@@ -355,21 +384,24 @@
       return;
     }
 
-    var prev = game.profile.missions[mission.id];
+    // 进度按难度分开记：在哪一档打完，只算哪一档的账
+    var prog = tierProgress(game.profile, game.difficulty.id);
+    var prev = prog[mission.id];
     var first = !(prev && prev.done);
     var grade = w.rate();
+    var mul = game.difficulty.rewardMul || 1;
     var reward = Math.round(mission.reward * (first ? 1 : 0.4));
     var gBonus = Math.round(mission.reward * ({ S: 0.6, A: 0.4, B: 0.2, C: 0 }[grade] || 0));
-    var dBonus = Math.round(mission.reward * (game.difficulty.id === 'hard' ? 0.25 : 0));
+    var dBonus = Math.round((reward + gBonus) * (mul - 1));
     var total = reward + gBonus + dBonus;
 
     game.profile.credits += total;
-    var rec = game.profile.missions[mission.id] || { done: false, best: '', time: 0, plays: 0 };
+    var rec = prev || { done: false, best: '', time: 0, plays: 0 };
     rec.done = true;
     rec.best = UI.bestGrade(rec.best, grade);
     rec.time = rec.time ? Math.min(rec.time, w.elapsed) : w.elapsed;
     rec.plays = (rec.plays || 0) + 1;
-    game.profile.missions[mission.id] = rec;
+    prog[mission.id] = rec;
     save();
 
     if (root.GameLimit && typeof root.GameLimit.count === 'function') {
@@ -389,6 +421,7 @@
     UI.showResults({
       failed: false,
       mission: mission,
+      difficulty: game.difficulty,
       grade: grade,
       stats: stats,
       reward: reward,
@@ -549,9 +582,11 @@
       UI.showMenu(game.profile, game.difficulty);
       return;
     }
-    if (act === 'difficulty') {
-      game.difficulty = game.difficulty.id === 'standard' ? C.DIFFICULTY.hard : C.DIFFICULTY.standard;
-      p.difficulty = game.difficulty.id;
+    if (act === 'pick-diff') {
+      var tier = C.DIFFICULTY[id];
+      if (!tier || tier.id === game.difficulty.id) return;
+      game.difficulty = tier;
+      p.difficulty = tier.id;
       save();
       UI.showMenu(p, game.difficulty);
       return;
@@ -611,7 +646,7 @@
     if (game.booted) return;
     game.booted = true;
     game.profile = loadProfile();
-    game.difficulty = C.DIFFICULTY[game.profile.difficulty] || C.DIFFICULTY.standard;
+    game.difficulty = C.tier(game.profile.difficulty);
 
     // 延迟解析模块引用，避免脚本加载顺序造成闭包捕获 undefined
     UI = GG.UI || UI;

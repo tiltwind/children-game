@@ -148,7 +148,7 @@ h1 {
 /* ---------- 数据面板 ---------- */
 .hud {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 10px 8px;
     padding: 10px 12px;
     background: var(--panel);
@@ -160,7 +160,11 @@ h1 {
     min-width: 0;
 }
 
-.hud-item.is-next {
+.hud-item.is-slot {
+    text-align: center;
+}
+
+.hud-item.is-slot .hud-label {
     text-align: center;
 }
 
@@ -178,16 +182,45 @@ h1 {
     font-weight: 600;
     color: var(--text);
     font-variant-numeric: tabular-nums;
+    transform-origin: left center;
 }
 
-#nextCanvas {
+.hud-sub {
+    display: block;
+    margin-top: 1px;
+    font-size: 10px;
+    color: var(--dim);
+    font-variant-numeric: tabular-nums;
+}
+
+/* 分数变化时弹一下，让得分有手感 */
+.hud-value.is-pop {
+    animation: hudPop 340ms cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+@keyframes hudPop {
+    0% { transform: scale(1); }
+    36% { transform: scale(1.24); color: #ffd98a; }
+    100% { transform: scale(1); }
+}
+
+.slot-canvas {
     display: block;
     margin: 2px auto 0;
-    width: 56px;
-    height: 56px;
+    width: 54px;
+    height: 54px;
     border: 1px solid var(--line);
     border-radius: 8px;
     background: #191209;
+}
+
+.slot-canvas.is-flash {
+    animation: slotFlash 420ms ease-out;
+}
+
+@keyframes slotFlash {
+    0% { box-shadow: 0 0 0 0 rgba(201, 165, 107, 0.85); border-color: var(--gold); }
+    100% { box-shadow: 0 0 0 12px rgba(201, 165, 107, 0); border-color: var(--line); }
 }
 
 /* ---------- 棋盘 ---------- */
@@ -201,6 +234,46 @@ h1 {
     border-radius: 12px;
     background: #120d09;
     box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45), inset 0 0 60px rgba(0, 0, 0, 0.4);
+    will-change: transform;
+}
+
+/* 消行 / 硬降时的连击大字 */
+.banner {
+    position: absolute;
+    top: 34%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.7);
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: #fff5d8;
+    text-align: center;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    text-shadow: 0 0 18px rgba(255, 210, 120, 0.9), 0 0 40px rgba(233, 180, 90, 0.55), 0 4px 0 rgba(0, 0, 0, 0.35);
+}
+
+.banner small {
+    display: block;
+    margin-top: 8px;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    color: #f0d9ac;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+
+.banner.is-on {
+    animation: bannerPop 950ms ease-out forwards;
+}
+
+@keyframes bannerPop {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(0.62); }
+    16% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
+    30% { transform: translate(-50%, -50%) scale(1); }
+    72% { opacity: 1; }
+    100% { opacity: 0; transform: translate(-50%, -78%) scale(1); }
 }
 
 .toast {
@@ -261,8 +334,11 @@ h1 {
 
 .pad {
     display: none;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(6, 1fr);
     gap: 6px;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
 }
 
 .pad button {
@@ -273,10 +349,14 @@ h1 {
     background: var(--panel);
     color: var(--text);
     cursor: pointer;
+    touch-action: none;
 }
 
-.pad button:active {
+.pad button:active,
+.pad button.is-down {
     background: #3a2a1d;
+    border-color: rgba(201, 165, 107, 0.65);
+    transform: translateY(1px);
 }
 
 .instructions {

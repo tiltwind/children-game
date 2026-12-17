@@ -700,6 +700,10 @@
     G.mode = 'crash';
     SFX.setEngine(0, false);
     SFX.fail();
+    /* 撞毁也算玩过一局：一局结束就计一次，胜负都算 */
+    if (window.GameLimit) {
+      try { window.GameLimit.count('racing'); } catch (e) { /* 存档异常不影响游戏 */ }
+    }
     $('crashText').textContent = '「' + level().name + '」跑到 ' +
       Math.floor(G.travelled / M_PER_PX) + ' 米时耐久耗尽。换个更耐撞的车，或者先降速避开卡车。';
     $('crashDist').textContent = Math.floor(G.travelled / M_PER_PX) + ' m';

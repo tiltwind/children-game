@@ -147,7 +147,7 @@ window.PVZ = window.PVZ || {};
     this.y = U.cellCenter(row, 0).y;
     this.maxHp = def.hp * (opts.hpMul || 1);
     this.hp = this.maxHp;
-    this.speed = def.speed * (opts.speedMul || 1) * CFG.cellW; // px/s
+    this.speed = def.speed * (opts.speedMul || 1) * PVZ.ZOMBIE_SPEED_MUL * CFG.cellW; // px/s
     this.scale = (opts.scale || 1) * def.scale;
     this.hasPole = !!def.vault;
     this.vaultLeft = def.vaultDistance || 0;
@@ -163,7 +163,7 @@ window.PVZ = window.PVZ || {};
 
   Zombie.prototype.update = function (dt, world) {
     if (this.dead) return;
-    this.walkPhase += dt * 3.4;
+    this.walkPhase += dt * 3.4 * PVZ.ZOMBIE_SPEED_MUL; // 步频跟着移动速度走，避免滑步
     if (this.hitFlash > 0) this.hitFlash -= dt;
 
     // 撑杆跳：正在跳跃

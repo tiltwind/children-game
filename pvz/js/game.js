@@ -45,6 +45,24 @@ window.PVZ = window.PVZ || {};
     this.canvas.style.width = "100%";
     this.canvas.style.height = "100%";
     this.viewH = ch;
+
+    // 底部种子栏是 DOM 浮层，会压住草坪最后一行。
+    // 按它的实际像素高度把网格下沿上抬，保证最后一行的向日葵、豌豆射手和数字不被遮挡。
+    var bar = document.querySelector(".bottom");
+    var barH = bar ? bar.getBoundingClientRect().height : 0;
+    var logicalBar = barH * (CFG.H / ch);
+    var bottom = CFG.H - logicalBar - 28; // 28 逻辑像素安全间距
+    var minBottom = CFG.grid.top + CFG.ROWS * 56;
+    if (bottom < minBottom) bottom = minBottom;
+    CFG.grid.bottom = bottom;
+    CFG.cellH = (CFG.grid.bottom - CFG.grid.top) / CFG.ROWS;
+    // 对局进行中调整窗口时，已放置的割草机随新行高对齐
+    if (this.world && this.world.mowers) {
+      for (var i = 0; i < this.world.mowers.length; i++) {
+        var m = this.world.mowers[i];
+        m.y = CFG.grid.top + (m.row + 0.5) * CFG.cellH + CFG.cellH * 0.18;
+      }
+    }
   };
 
   Game.prototype.toLogical = function (ev) {
@@ -191,6 +209,8 @@ window.PVZ = window.PVZ || {};
     this.selected = null;
     this.shovel = false;
     this.state = "playing";
+    /* 本局是否已经计过一次（每局只计一次，胜负都算） */
+    this.counted = false;
     if (PVZ.ensureGate) PVZ.ensureGate();
 
     var world = this.world;
@@ -247,10 +267,17 @@ window.PVZ = window.PVZ || {};
     return m + ":" + (s < 10 ? "0" + s : s);
   }
 
+  /* 记一次完整游戏：一轮里满 5 次后本游戏本轮禁用，等这一轮结束才开放。
+     口径：一局打完就计一次，胜负都算；中途退出、点已打满的关卡不计。 */
+  Game.prototype.countPlay = function () {
+    if (this.counted) return;
+    this.counted = true;
+    if (window.GameLimit) window.GameLimit.count("pvz");
+  };
+
   Game.prototype.onWin = function (data) {
     this.state = "win";
-    /* 通过一关记一次完整游戏：玩满 5 关，本游戏休息 15 分钟 */
-    if (window.GameLimit) window.GameLimit.count("pvz");
+    this.countPlay();
     PVZ.Audio.stopBGM();
     var stars = this.computeStars(this.world);
     U.Progress.markCleared(this.progress, this.level.id, stars);
@@ -271,6 +298,8 @@ window.PVZ = window.PVZ || {};
   Game.prototype.onLose = function (data) {
     PVZ.Audio.stopBGM();
     this.state = "lose";
+    /* 输了也算玩过一局，照样计一次 */
+    this.countPlay();
     PVZ.HUD.showLose({
       level: this.level,
       row: data.row,

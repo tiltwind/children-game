@@ -23,6 +23,7 @@
     this.mission = mission;
     this.map = GG.Map.create(mission);
     this.difficulty = difficulty || C.DIFFICULTY.standard;
+    this.maxActive = this.difficulty.maxActive || C.AI.maxActive;
     this.player = Ent.createPlayer(this.map, profile, loadout);
     this.enemies = [];
     this.bullets = [];
@@ -112,12 +113,36 @@
     if (GG.Audio) GG.Audio.play(name, vol);
   };
 
+  // 按当前难度复制并缩放一份敌人定义（不改动 C.ENEMIES 全局常量）
+  World.prototype.scaleEnemyDef = function (base, overrides) {
+    var d = this.difficulty || C.DIFFICULTY.standard;
+    var def = Object.assign({}, base, overrides || {});
+    def.hp = Math.max(1, Math.round(def.hp * (d.enemyHp || 1)));
+    def.aim = Math.round(def.aim * (d.enemyAim || 1) * 1000) / 1000;
+    def.spread = Math.round((def.spread || 0.05) * (d.enemySpread || 1) * 10000) / 10000;
+    def.speed = Math.round(def.speed * (d.enemySpeed || 1));
+    def.interval = Math.round((def.interval || 1) * (d.enemyInterval || 1) * 1000) / 1000;
+    return def;
+  };
+
+  // 评级目标时间（随难度缩短 / 放宽）
+  World.prototype.par = function () {
+    return Math.round(this.mission.par * ((this.difficulty && this.difficulty.parMul) || 1));
+  };
+
   World.prototype.spawnEnemy = function (type, x, y, opts) {
     var e = Ent.createEnemy(type, x, y, this, opts);
     if (this.map.circleHits(x, y, e.r)) {
       var f = this.map.findFloor(Math.floor(x / TILE), Math.floor(y / TILE));
       e.x = (f[0] + 0.5) * TILE;
       e.y = (f[1] + 0.5) * TILE;
+    }
+    // 增援 / 波次也不能打破同时交火上限：没空位就先在出生点待命，等有人倒下再上
+    if (e.alerted && !e.boss && this.activeHunters() >= this.activeCap()) {
+      e.alerted = false;
+      e.state = 'idle';
+      e.lastSeen.x = e.x; e.lastSeen.y = e.y; e.lastSeenT = 0;
+      e.faceX = null; e.faceY = null;
     }
     this.enemies.push(e);
     this.enemyTotal++;
@@ -141,8 +166,49 @@
     if (e.type === 'm') this.play('alert', 0.5);
   };
 
+  // 同时交火人数上限：由当前难度决定（标准 7，新兵 4 ~ 地狱 10）。
+  // 名额满了敌人就守在原位待命（他们同样知道玩家在哪，只是还没轮到上阵），
+  // 前面的倒下，后面最近的立刻补位。
+  World.prototype.activeCap = function () {
+    return this.maxActive || C.AI.maxActive;
+  };
+
+  World.prototype.activeHunters = function () {
+    var n = 0;
+    for (var i = 0; i < this.enemies.length; i++) {
+      var e = this.enemies[i];
+      if (e.alive && e.alerted) n++;
+    }
+    return n;
+  };
+
+  World.prototype.activeBudget = function () {
+    return Math.max(0, this.activeCap() - this.activeHunters());
+  };
+
+  // 从离 (x,y) 最近的一批里叫醒最多 n 个；radius 为空表示不限距离（响枪整层楼都听得见）
+  World.prototype.wakeNearest = function (x, y, n, source, radius) {
+    var budget = Math.min(n, this.activeBudget());
+    if (budget <= 0) return 0;
+    var cand = [];
+    for (var i = 0; i < this.enemies.length; i++) {
+      var e = this.enemies[i];
+      if (!e.alive || e.alerted || e === source) continue;
+      var d = U.dist(e.x, e.y, x, y);
+      if (radius != null && d > radius) continue;
+      cand.push({ e: e, d: d });
+    }
+    cand.sort(function (a, b) { return a.d - b.d; });
+    var woke = 0;
+    for (var j = 0; j < cand.length && woke < budget; j++) {
+      Ent.alertEnemy(cand[j].e, this, x, y);
+      woke++;
+    }
+    return woke;
+  };
+
   // 全队电台：任意一名敌人看见玩家，立刻把实时坐标同步给所有同伴。
-  // 已经警觉的更新目击点，还没被惊动的直接叫醒一起压上——不会有人站在原地发呆。
+  // 已经警觉的更新目击点；还没上阵的按距离补位，但不会一次全压上来。
   World.prototype.reportSight = function (source) {
     var p = this.player;
     this.intel.x = p.x;
@@ -152,40 +218,31 @@
     if (!C.AI.radio) return;
     for (var i = 0; i < this.enemies.length; i++) {
       var e = this.enemies[i];
-      if (!e.alive || e === source) continue;
-      if (!e.alerted) {
-        Ent.alertEnemy(e, this, p.x, p.y);
-      } else {
-        e.lastSeen.x = p.x;
-        e.lastSeen.y = p.y;
-        e.lastSeenT = 0;
-      }
+      if (!e.alive || e === source || !e.alerted) continue;
+      e.lastSeen.x = p.x;
+      e.lastSeen.y = p.y;
+      e.lastSeenT = 0;
     }
+    this.wakeNearest(p.x, p.y, this.activeCap());
   };
 
   World.prototype.alertNear = function (x, y, radius, source) {
-    for (var i = 0; i < this.enemies.length; i++) {
-      var e = this.enemies[i];
-      if (!e.alive || e === source || e.alerted) continue;
-      if (U.dist(e.x, e.y, x, y) > radius) continue;
-      Ent.alertEnemy(e, this, x, y);
-    }
+    this.wakeNearest(x, y, this.activeCap(), source, radius);
   };
 
   World.prototype.noise = function (x, y, radius, label) {
-    // 响枪（冲锋枪 / 霰弹枪 / 精确步枪）整层楼都听得见，会全员压过来；
+    // 响枪（冲锋枪 / 霰弹枪 / 精确步枪）整层楼都听得见，其他人会循声赶来；
     // 消音手枪、脚步这类小半径噪声只惊动附近的人。
+    // 不管哪种，同一时间上阵的人数仍然受 C.AI.maxActive 限制。
     var wholeFloor = radius >= C.AI.loudNoise;
+    var fromPlayer = label === '枪声' || label === '脚步';
     for (var i = 0; i < this.enemies.length; i++) {
       var e = this.enemies[i];
-      if (!e.alive) continue;
+      if (!e.alive || !e.alerted || !fromPlayer) continue;
       if (!wholeFloor && U.dist(e.x, e.y, x, y) > radius) continue;
-      if (e.alerted) {
-        e.lastSeen.x = x; e.lastSeen.y = y; e.lastSeenT = 0;
-      } else {
-        Ent.alertEnemy(e, this, x, y);
-      }
+      e.lastSeen.x = x; e.lastSeen.y = y; e.lastSeenT = 0;
     }
+    this.wakeNearest(x, y, this.activeCap(), null, wholeFloor ? null : radius);
   };
 
   World.prototype.toast = function (text) {
@@ -702,7 +759,7 @@
     if (!this.commanderAlarm) {
       this.commanderAlarm = true;
       this.commanderAlarmT = 0;
-      this.toast('指挥官发现了你 · 全员压上');
+      this.toast('指挥官发现了你 · 敌人火力增强');
       this.play('alert', 0.9);
       this.alertAllByCommander();
       return;
@@ -719,9 +776,11 @@
     var p = this.player;
     for (var j = 0; j < this.enemies.length; j++) {
       var en = this.enemies[j];
-      if (!en.alive) continue;
-      Ent.alertEnemy(en, this, p.x, p.y);
+      if (!en.alive || !en.alerted) continue;
+      en.lastSeen.x = p.x; en.lastSeen.y = p.y; en.lastSeenT = 0;
     }
+    // 指挥官只能把「还能上阵」的人叫过来，不会打破同时交火的人数上限
+    this.wakeNearest(p.x, p.y, this.activeCap());
   };
 
   World.prototype.checkObjective = function () {
@@ -789,17 +848,14 @@
     var p = this.player;
     Ent.updatePlayer(p, dt, input, this);
 
-    // 全员知道玩家在哪：坐标每帧都是实时的，所有敌人从开局起就主动压上
+    // 全员知道玩家在哪：坐标每帧都是实时的，但同一时间只派 maxActive 人上阵，
+    // 剩下的守在原位待命，前面的倒下就由最近的补位（不会十几条枪一起压上来）。
     if (C.AI.alwaysKnow && p.alive) {
       this.intel.x = p.x;
       this.intel.y = p.y;
       this.intel.live = true;
       this.intel.t = 0;
-      for (var a = 0; a < this.enemies.length; a++) {
-        var ea = this.enemies[a];
-        if (!ea.alive || ea.alerted) continue;
-        Ent.alertEnemy(ea, this, p.x, p.y);
-      }
+      this.wakeNearest(p.x, p.y, this.activeCap());
     }
 
     // 指挥官光环：先统一刷新 buff 状态，再让敌人各自开火
@@ -1077,7 +1133,7 @@
   World.prototype.rate = function () {
     var s = this.stats;
     var acc = s.shots ? s.hits / s.shots : 0;
-    var par = this.mission.par;
+    var par = this.par();
     var timeMul = this.elapsed <= par ? 1 : Math.max(0.2, par / this.elapsed);
     var score = 0;
     score += Math.min(1, acc) * 45;

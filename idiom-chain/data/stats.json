@@ -1,0 +1,43 @@
+{
+  "generatedAt": "2026-11-26T14:12:42.635Z",
+  "source": {
+    "corpus": "pwxcoo/chinese-xinhua idiom.json (MIT)",
+    "freq": "THUOCL_chengyu.txt (Tsinghua, 新浪新闻 DF, 可商用)"
+  },
+  "rawTotal": 30895,
+  "fourCharClean": 23626,
+  "freqCovered": 6080,
+  "pool": 12000,
+  "core": 1000,
+  "coreByTheme": {
+    "number": 100,
+    "animal": 100,
+    "nature": 100,
+    "mood": 100,
+    "study": 100,
+    "hero": 100,
+    "season": 100,
+    "home": 100,
+    "color": 100,
+    "peak": 100
+  },
+  "poolByTheme": {
+    "number": 946,
+    "animal": 940,
+    "nature": 940,
+    "mood": 940,
+    "study": 878,
+    "hero": 576,
+    "season": 794,
+    "home": 687,
+    "color": 612,
+    "peak": 4687
+  },
+  "meaningMedian": 14,
+  "difficulty": {
+    "1": 116,
+    "2": 535,
+    "3": 327,
+    "4": 22
+  }
+}

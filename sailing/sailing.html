@@ -38,8 +38,14 @@
                 </div>
                 <div class="speed-big">
                     <b id="hudSpeed">0.0</b><em>节</em>
+                    <i class="spd-trend" id="spdTrend">–</i>
                 </div>
                 <div class="tack-chip" id="tackChip">直航</div>
+                <div class="rudder-chip" id="rudderChip" hidden>舵 0°</div>
+                <div class="coach-card" id="coachCard" hidden>
+                    <p class="coach-title" id="coachTitle">上手三步</p>
+                    <ul class="coach-list" id="coachList"></ul>
+                </div>
             </div>
 
             <div class="hud-right">
@@ -51,6 +57,14 @@
                     <div class="eff-ring" id="effRing">
                         <span id="effNum">0%</span>
                         <em>帆效</em>
+                    </div>
+                    <div class="trim-box" id="trimBox">
+                        <div class="trim-head"><span>帆位</span><b id="trimDeg">0°</b></div>
+                        <div class="trim-track">
+                            <i class="trim-best" id="trimBest"></i>
+                            <i class="trim-now" id="trimNow"></i>
+                        </div>
+                        <p class="trim-msg" id="trimMsg">调帆找金色区</p>
                     </div>
                     <div class="heel-box">
                         <div class="heel-head"><span>横倾</span><b id="heelNum">0°</b></div>
@@ -85,6 +99,10 @@
             </div>
 
             <div class="touch-pad">
+                <div class="pad-row">
+                    <button type="button" class="pad-btn is-small" id="rudderPort">舵 ◀</button>
+                    <button type="button" class="pad-btn is-small" id="rudderStar">舵 ▶</button>
+                </div>
                 <button type="button" class="pad-btn" id="crewFwd">人前 ▲</button>
                 <button type="button" class="pad-btn" id="crewAft">人后 ▼</button>
                 <button type="button" class="pad-btn is-primary" id="tackBtn">抢风 T</button>
@@ -111,6 +129,7 @@
                             <ul class="key-list">
                                 <li><b>拖动画面</b><span>帆杆跟着指针走</span></li>
                                 <li><b>← →</b><span>微调帆角</span></li>
+                                <li><b>Q / E</b><span>左右微调航向</span></li>
                                 <li><b>W / S</b><span>人往前 / 往后</span></li>
                                 <li><b>T</b><span>抢风换舷</span></li>
                                 <li><b>P / Esc</b><span>暂停</span></li>
@@ -184,7 +203,7 @@
     </div>
 
     <p class="footnote">
-        提示：拖动画面就是转帆 —— 帆效环越接近 100% 越有劲；被阵风压得横倾条变红时，按 S 往船尾坐，同时把帆偏离最佳角卸力。
+        提示：船边的金色扇区就是「帆该待的地方」——把帆杆拖进去，帆效环变金、速度箭头朝上，说明吃满风了；帆位仪表会实时告诉你该「再收几度」还是「再放几度」。
     </p>
     <p class="rotate-hint">↻ 建议横屏游玩，海图更开阔</p>
 </div>

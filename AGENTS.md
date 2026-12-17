@@ -5,7 +5,7 @@
 
 ## 一句话定位
 
-纯静态网页小游戏合集：12 个独立游戏 + 1 个索引页 + 3 个全站共享模块（计时、限次、局间门禁）。
+纯静态网页小游戏合集：14 个独立游戏 + 1 个索引页 + 3 个全站共享模块（计时、限次、局间门禁）。
 无构建、无包管理、无框架，浏览器直接打开即可运行。
 
 ## 快速开始
@@ -23,12 +23,12 @@ python3 -m http.server 8123
 
 | 路径 | 作用 | 文档 |
 | --- | --- | --- |
-| `index.html` / `index.css` | 合集首页：每行两张卡片（封面在上、信息在下）+ 12 张游戏卡片 + 规则说明 | [doc/architecture.md](doc/architecture.md) |
+| `index.html` / `index.css` | 合集首页：每行 4 张紧凑卡片（封面在上、信息在下；窄屏依次降为 3 / 2 / 1 列）+ 12 张游戏卡片 + 规则说明 | [doc/architecture.md](doc/architecture.md) |
 | `covers/` | 首页卡片封面图（12 张 jpg，900×675，按游戏 id 命名） | — |
 | `gate/` | 局间门禁引擎 + 4 种题型（24 点 / 唐诗 / 口算 / 英语） | [doc/shared-modules.md](doc/shared-modules.md) |
-| `limit/` | 单游戏「玩满 5 次锁 15 分钟」 | [doc/shared-modules.md](doc/shared-modules.md) |
+| `limit/` | 分轮次限次（每轮每个游戏最多 5 次，14 个游戏都玩过才进下一轮） | [doc/shared-modules.md](doc/shared-modules.md) |
 | `playclock/` | 全站「玩 30 分钟歇 10 分钟」 | [doc/shared-modules.md](doc/shared-modules.md) |
-| `tetris/` `gun-game/` `typing-game/` `pvz/` `twenty-four/` `poem/` `plane/` `racing/` `zombie-defense/` `english/` `1024/` `sailing/` | 12 个独立游戏，各自页面 + 脚本 + 资源 | 见下表 |
+| `tetris/` `gun-game/` `typing-game/` `pvz/` `twenty-four/` `poem/` `plane/` `racing/` `zombie-defense/` `english/` `1024/` `sailing/` `idiom-chain/` `planet-merge/` | 14 个独立游戏，各自页面 + 脚本 + 资源 | 见下表 |
 | `_build_zombie/` | 钢铁防线的生成工作区（`build.py` / 截图 / 校验脚本），**不是正式页面** | — |
 | `_seed.html` `_test-*.html` `shot_menu.png` | 开发期自检页与截图，`.gitignore` 已排除 `_*` | [doc/quality.md](doc/quality.md) |
 | `https:/` | 历史误创建的目录（URL 被当成路径），`https:/*` 已忽略，可直接删 | — |
@@ -39,7 +39,7 @@ python3 -m http.server 8123
 | --- | --- | --- | --- | --- |
 | 01 | 俄罗斯方块 | `tetris/tetris.html` | 24 点 / 唐诗 | — |
 | 02 | 枪战游戏（铁幕街区） | `gun-game/gun-game.html` | 24 点 / 唐诗 | [gun-game/README.md](gun-game/README.md) |
-| 03 | 键盘探险 | `typing-game/typing.html` | — | — |
+| 03 | 键盘探险 | `typing-game/typing.html` | — | [typing-game/README.md](typing-game/README.md) |
 | 04 | 草坪守卫战 | `pvz/pvz.html` | 24 点 / 唐诗 | [pvz/README.md](pvz/README.md) |
 | 05 | 24 点 | `twenty-four/twenty-four.html` | 本身即题型来源 | [twenty-four/README.md](twenty-four/README.md) |
 | 06 | 唐诗小状元 | `poem/poem.html` | 本身即题型来源 | [poem/README.md](poem/README.md) |
@@ -49,6 +49,8 @@ python3 -m http.server 8123
 | 10 | 英语小勇士 | `english/english.html` | 本身即题型来源 | — |
 | 11 | 1024 陶片牌局 | `1024/1024.html` | —（回合制，未接门禁） | — |
 | 12 | 碧海扬帆 | `sailing/sailing.html` | 口算 / 唐诗 | [sailing/README.md](sailing/README.md) |
+| 13 | 成语接龙 | `idiom-chain/idiom-chain.html` | 24 点 / 唐诗 | [idiom-chain/README.md](idiom-chain/README.md) |
+| 14 | 星球吞噬 | `planet-merge/planet-merge.html` | 口算 / 唐诗 | [planet-merge/README.md](planet-merge/README.md) |
 
 > 门禁引擎细节见 [gate/README.md](gate/README.md)；新增游戏后必须同步更新本表、`index.html` 卡片、`covers/` 封面、`limit/limit.js` 的 `GAMES`。
 
@@ -57,7 +59,7 @@ python3 -m http.server 8123
 | 规则 | 参数 | 实现 | 说明 |
 | --- | --- | --- | --- |
 | 强制休息 | 累计玩 **30 分钟** → 全站休息 **10 分钟** | `playclock/` | 全屏遮罩 + 拦截输入 + 派发 `playclock:breakstart/breakend` |
-| 单游戏限次 | 单游戏完整玩满 **5 次** → 锁 **15 分钟** | `limit/` | 失败 / 中途退出不计数；首页显示倒计时 |
+| 分轮次限次 | 一轮里每个游戏最多玩 **5 次**；14 个游戏各玩 **1 次** → 进入下一轮 | `limit/` | 玩满 5 次当场禁用，等整轮结束才开放；一局结束就计数（胜负都算），中途退出不计；首页显示本轮进度 |
 | 局间门禁 | 累计玩 **5 分钟** → 全屏答题，答对才继续 | `gate/` | 按页分档存档，**刷新不能绕过**；未答对状态全站共享 |
 
 详细口径、边界条件与文案要求见 [doc/rules.md](doc/rules.md)。
@@ -65,7 +67,7 @@ python3 -m http.server 8123
 ## 共享模块（`window.Gate` / `window.GameLimit` / `window.PlayClock`）
 
 - **gate**：`Gate.create({ everyMinutes, challenges, onLock, onUnlock })`，只在真正游玩时 `gate.tick(dt)`；`onLock` 必须真的停主循环。
-- **limit**：`GameLimit.count("game-id")` 记一次完整通关；`GameLimit.status(id)` / `all()` 查询。
+- **limit**：`GameLimit.count("game-id")` 记一次完整对局（胜负都算，一局一次）；`GameLimit.status(id)` / `round()` / `all()` 查询。
 - **playclock**：引入即生效；首页用 `data-count="off"` 只展示不累计；游戏监听休息事件暂停。
 
 接入代码、完整参数表、事件与存档键见 [doc/shared-modules.md](doc/shared-modules.md)。
@@ -85,6 +87,9 @@ node gun-game/tools/test-ai.js         # 敌人 AI 回归测试（追击 / 绕�
 node twenty-four/tools/test-core.js    # 24 点引擎自检
 node typing-game/tools/validate-levels.js
 node sailing/tools/validate-levels.js   # 帆船八关自动航行 + 星级余量校验
+node idiom-chain/tools/validate-levels.js # 成语 100 关 800 题可解性校验
+node planet-merge/tools/validate-levels.js # 星球吞噬八关：星核/航道/归属/上限/星级线自检
+node planet-merge/tools/simulate.js        # 星球吞噬八关：星核经济离线模拟，出胜率与用时（改数值后必跑）
 python3 -m http.server 8123            # 本地起服务
 ```
 
@@ -92,7 +97,7 @@ python3 -m http.server 8123            # 本地起服务
 
 1. **不引入构建链**：保持纯静态、无 npm、无打包器；新增游戏也必须双击可跑。
 2. **不绕过门禁 / 限次**：不以清 `localStorage`、改键名、跳过 `tick` 的方式「修好」计时问题。
-3. **共享模块只增不改语义**：`gate/` `limit/` `playclock/` 的默认参数和存档结构改动会影响全部 12 个游戏，改前先读各自 README。
+3. **共享模块只增不改语义**：`gate/` `limit/` `playclock/` 的默认参数和存档结构改动会影响全部 13 个游戏，改前先读各自 README。
 4. **首页是索引，不是游戏**：不在首页实现玩法，每张卡片一跳即走。
 5. **中文文案、中文注释**；面向小学生的游戏字号要大、操作要能触屏。
 6. **代码与文档同步改**：代码是唯一事实来源，文档随代码同一批次更新，不允许「先改代码，文档回头再说」。改动与文档的对应关系见下方「文档同步规则」。
@@ -114,7 +119,7 @@ python3 -m http.server 8123            # 本地起服务
 
 | 改了什么 | 必须同步 |
 | --- | --- |
-| 计时 / 限次 / 门禁的参数（30/10、5 次/15 分钟、5 分钟） | `playclock.js` 或 `limit.js` 常量、各游戏 `createGate()`、`index.html` 页头文案、[doc/rules.md](doc/rules.md)、本文件「规则速查」、对应模块 README |
+| 计时 / 限次 / 门禁的参数（30/10、每轮 5 次、5 分钟） | `playclock.js` 或 `limit.js` 常量、各游戏 `createGate()`、`index.html` 页头文案、[doc/rules.md](doc/rules.md)、本文件「规则速查」、对应模块 README |
 | 共享模块的 API / 参数 / 事件 / 存档键 | [doc/shared-modules.md](doc/shared-modules.md)、`gate/README.md`、`playclock/README.md`、[doc/architecture.md](doc/architecture.md) 存档表 |
 | 新增或下线游戏 | 本文件游戏表与目录地图、`index.html` 卡片与页脚总数、`covers/`、`limit/limit.js` 的 `GAMES`、[doc/shared-modules.md](doc/shared-modules.md) 接入矩阵、[doc/quality.md](doc/quality.md) 缺口、该游戏 `README.md` |
 | 文件 / 目录改名 | 所有引用同步：`index.html` 的 `href` 与 `data-game`、`limit/limit.js` 的 `GAMES`、`covers/` 文件名、`doc/` 内的路径、`_build_*/` 构建脚本内的输出名 |

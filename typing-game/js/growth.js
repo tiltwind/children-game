@@ -8,6 +8,12 @@ function renderGrowth() {
     els.gRankBar.style.width = next ? Math.min(100, (st.xp - cur.xp) / (next.xp - cur.xp) * 100) + '%' : '100%';
 
     var cleared = LEVELS.filter(function (l) { return st.levels[l.id].completed; }).length;
+    var sprintRuns = 0, sprintTop = 0, sprintLevels = 0;
+    LEVELS.forEach(function (l) {
+        sprintRuns += st.levels[l.id].sprintCount || 0;
+        if (st.levels[l.id].sprintCount) sprintLevels++;
+        sprintTop = Math.max(sprintTop, st.levels[l.id].sprintBest || 0);
+    });
     var cells = [
         [st.totalScore, '累计得分'],
         [st.totalKeys, '累计击键'],
@@ -16,11 +22,32 @@ function renderGrowth() {
         [st.bestCombo, '最高连击'],
         [st.bestCpm, '最快字/分'],
         [cleared + ' / ' + LEVELS.length, '通关关卡'],
-        [st.tokens, '手上的练习券']
+        [st.tokens, '手上的练习券'],
+        [sprintRuns, '冲刺局数'],
+        [sprintTop || '—', '冲刺最高分'],
+        ['×' + (st.bestMult || 1), '最高连击倍率'],
+        [sprintLevels, '冲刺过的关数']
     ];
     els.gStats.innerHTML = cells.map(function (c) {
         return '<div class="stat-cell"><b>' + c[0] + '</b><span>' + c[1] + '</span></div>';
     }).join('');
+
+    /* 最常打错的键：点一下开弱键特训 */
+    var weak = weakKeys(6);
+    if (!weak.length) {
+        els.gWeak.innerHTML = '<p class="weak-empty">还没有错键记录。先随便玩一局，打错的键会自动记在这里。</p>';
+    } else {
+        els.gWeak.innerHTML =
+            '<div class="weak-keys">' + weak.map(function (w) {
+                var f = HAND[w.key] || ['左手', '食指'];
+                return '<div class="weak-key">' +
+                    '<b>' + w.key.toUpperCase() + '</b>' +
+                    '<span>' + f[0] + ' · ' + f[1] + '</span>' +
+                    '<em>错 ' + w.count + ' 次</em>' +
+                    '</div>';
+            }).join('') + '</div>' +
+            '<button class="solid-btn weak-btn" type="button" data-action="weakPractice">特训这几个键</button>';
+    }
 
     /* 七天记录 */
     var days = [];

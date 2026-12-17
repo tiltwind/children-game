@@ -82,31 +82,37 @@ function frame(ts) {
 
 ---
 
-## 2. `limit/` · 单游戏限次
+## 2. `limit/` · 分轮次限次
 
-全局：`window.GameLimit`。参数：`LIMIT = 5`（次）、`LOCK_MS = 15 分钟`。
+全局：`window.GameLimit`。参数：`LIMIT = 5`（每轮每个游戏的上限）。
 
 ```html
 <link rel="stylesheet" href="../limit/limit.css">
 <script src="../limit/limit.js" data-game="tetris"></script>
 ```
 
-首页：`<script src="limit/limit.js" data-game="index"></script>`。
+首页：`<script src="limit/limit.js" data-game="index"></script>`（首页只展示，不计数）。
 
 ### API
 
 | 调用 | 作用 |
 | --- | --- |
-| `GameLimit.count(id)` | 记一次完整通关（省略 id 用当前页 `data-game`）；达上限后不再累加 |
-| `GameLimit.status(id)` | `{ plays, remaining, lockUntil, locked, limit }` |
+| `GameLimit.count(id)` | 记一次完整通关（省略 id 用当前页 `data-game`）；本轮已满 5 次则不再累加 |
+| `GameLimit.status(id)` | `{ plays, remaining, locked, inRound, round, played, total, missing, full, limit }` |
+| `GameLimit.round()` | `{ round, total, played, done, missing, full }` 本轮整体进度 |
 | `GameLimit.all()` | 全部游戏状态 |
-| `GameLimit.limit` / `limit` `lockMs` / `currentGame` | 常量与当前页标识 |
+| `GameLimit.limit` / `currentGame` | 常量与当前页标识 |
 
-### 注意
+`count()` 的返回值多一个 `roundDone`：本轮由这一次凑齐时等于刚结束的轮号，否则为 `0`。
 
-- **新增游戏必须把 id 与中文名登记到 `limit.js` 的 `GAMES`**，否则首页卡片不会显示限次状态。
+### 规则与注意
+
+- 一轮里每个游戏最多 5 次；**14 个游戏每个至少玩 1 次，这一轮才算结束**，结束时 `round + 1`、全部 `plays` 归零，所有游戏一起重新开放。
+- 本轮玩满 5 次的游戏当场禁用（`locked`），直到这一轮结束；期间提示玩家去玩还没玩过的游戏。
+- **新增游戏必须把 id 与中文名登记到 `limit.js` 的 `GAMES`**，否则首页卡片不会显示限次状态，而且这一轮永远凑不齐。
 - 页面上的卡片必须是 `a.card[data-game]`，`limit.js` 靠它扫描与挂锁屏。
-- 存档 `shutu.limit.v1`；`count` 应绑定在「一局真正走完」的位置，不要绑在开局或失败。
+- 存档 `shutu.limit.v2`，结构 `{ v: 2, round, games: { "<id>": plays } }`；旧版 `shutu.limit.v1` 首次写入时自动清理。
+- `count` 应绑定在「一局真正走完」的位置，不要绑在开局或失败。
 
 ---
 
@@ -151,5 +157,7 @@ document.addEventListener('playclock:breakend', resumeGame);
 | 英语小勇士 | — | ✓ | ✓ | 本身即题型来源 | — |
 | 1024 陶片牌局 | — | ✓ | ✓ | —（回合制，未接门禁） | — |
 | 碧海扬帆 | ✓ | ✓ | ✓ | 口算 / 唐诗 | 左下 |
+| 成语接龙 | ✓ | ✓ | ✓ | 24 点 / 唐诗 | 左下 |
+| 星球吞噬 | ✓ | ✓ | ✓ | 口算 / 唐诗 | 左下 |
 
 > 钢铁防线是单文件实现，目前**未接入 playclock**；补齐时按上面第 3 节接入，并监听两个休息事件暂停主循环。

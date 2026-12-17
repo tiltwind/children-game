@@ -1,15 +1,20 @@
 /* ============================================================
- * limit.js —— 单游戏局数上限与冷却
+ * limit.js —— 分轮次的单游戏限次
  *
- * 规则：每个游戏累计完整玩满 5 次（5 关 / 5 局），该游戏锁定 15 分钟，
- * 期间只能去玩别的游戏；回到首页可以看到倒计时。
+ * 规则（一轮之内）：
+ *   1. 每个游戏最多完整玩 5 次；
+ *   2. 每个游戏都至少玩过 1 次，这一轮才算结束；
+ *   3. 某个游戏玩满 5 次后当场禁用，提示先去把还没玩过的游戏玩一遍；
+ *   4. 这一轮结束（全部游戏都玩过）后，次数清零、全部游戏一起重新开放，
+ *      进入下一轮。
  *
  * 状态存在 localStorage，所有页面共享。
  *
  * 对外：
  *   GameLimit.count(id)     记一次完整游戏（省略 id 用当前页游戏）
- *   GameLimit.status(id)    查询某个游戏的状态
+ *   GameLimit.status(id)    查询某个游戏在当前轮的状态
  *   GameLimit.all()         查询全部游戏状态
+ *   GameLimit.round()       查询当前轮的整体进度
  *
  * 页面接入：
  *   首页： <script src="limit/limit.js" data-game="index"></script>
@@ -18,9 +23,10 @@
 (function (global) {
     "use strict";
 
+    /* 一轮里每个游戏最多玩几次 */
     var LIMIT = 5;
-    var LOCK_MS = 15 * 60 * 1000;
-    var KEY = "shutu.limit.v1";
+    var KEY = "shutu.limit.v2";
+    var LEGACY_KEY = "shutu.limit.v1";
 
     var GAMES = {
         tetris: { name: "俄罗斯方块" },
@@ -34,8 +40,13 @@
         "zombie-defense": { name: "钢铁防线" },
         english: { name: "英语小勇士" },
         "1024": { name: "1024 陶片牌局" },
-        sailing: { name: "碧海扬帆" }
+        sailing: { name: "碧海扬帆" },
+        "idiom-chain": { name: "成语接龙" },
+        "planet-merge": { name: "星球吞噬" }
     };
+
+    var ORDER = Object.keys(GAMES);
+    var TOTAL = ORDER.length;
 
     var script = document.currentScript;
     var currentId = (script && script.getAttribute("data-game")) || "";
@@ -47,83 +58,118 @@
     var lockScreen = null;
     var modal = null;
     var modalId = "";
+    var doneModal = null;
+    var roundPanel = null;
 
     /* ---------------- 存档 ---------------- */
 
-    function now() {
-        return Date.now();
-    }
-
-    function normalize(entry) {
-        var plays = Math.floor(Number(entry && entry.plays) || 0);
-        var lockUntil = Math.floor(Number(entry && entry.lockUntil) || 0);
-        if (plays < 0) plays = 0;
-        if (plays > LIMIT) plays = LIMIT;
-        if (lockUntil < 0) lockUntil = 0;
-        return { plays: plays, lockUntil: lockUntil };
-    }
-
-    function readAll() {
+    function blankGames() {
         var games = {};
+        ORDER.forEach(function (id) {
+            games[id] = 0;
+        });
+        return games;
+    }
+
+    function readState() {
+        var round = 1;
+        var games = blankGames();
         try {
             var raw = localStorage.getItem(KEY);
             var parsed = raw ? JSON.parse(raw) : null;
             if (parsed && parsed.games && typeof parsed.games === "object") {
-                Object.keys(parsed.games).forEach(function (id) {
-                    if (GAMES[id]) games[id] = normalize(parsed.games[id]);
+                round = Math.floor(Number(parsed.round) || 1);
+                if (round < 1) round = 1;
+                ORDER.forEach(function (id) {
+                    var n = Math.floor(Number(parsed.games[id]) || 0);
+                    if (n < 0) n = 0;
+                    if (n > LIMIT) n = LIMIT;
+                    games[id] = n;
                 });
             }
         } catch (e) {
-            games = {};
+            round = 1;
+            games = blankGames();
         }
-        return games;
+        return { round: round, games: games };
     }
 
-    function readEntry(id) {
-        var entry = normalize(readAll()[id] || { plays: 0, lockUntil: 0 });
-        /* 冷却结束：自动清零，重新计算 5 次 */
-        if (entry.lockUntil && entry.lockUntil <= now()) {
-            entry.plays = 0;
-            entry.lockUntil = 0;
-        }
-        return entry;
-    }
-
-    function writeEntry(id, entry) {
-        var games = readAll();
-        games[id] = normalize(entry);
+    function writeState(state) {
         try {
-            localStorage.setItem(KEY, JSON.stringify({ v: 1, games: games }));
+            localStorage.setItem(
+                KEY,
+                JSON.stringify({ v: 2, round: state.round, games: state.games })
+            );
+            /* 旧版「5 次 / 15 分钟冷却」存档不再使用，顺手清掉 */
+            if (localStorage.getItem(LEGACY_KEY)) localStorage.removeItem(LEGACY_KEY);
         } catch (e) {
             /* 存储失败时静默 */
         }
     }
 
+    /* ---------------- 轮次进度 ---------------- */
+
+    function summarize(state) {
+        var played = 0;
+        var missing = [];
+        var full = [];
+        ORDER.forEach(function (id) {
+            var n = state.games[id] || 0;
+            if (n > 0) played += 1;
+            else missing.push({ id: id, name: GAMES[id].name });
+            if (n >= LIMIT) full.push({ id: id, name: GAMES[id].name });
+        });
+        return {
+            round: state.round,
+            total: TOTAL,
+            played: played,
+            done: played === TOTAL,
+            missing: missing,
+            full: full
+        };
+    }
+
+    function names(list, max) {
+        var limit = max || list.length;
+        var out = list.slice(0, limit).map(function (item) {
+            return "「" + item.name + "」";
+        });
+        return out.join("、") + (list.length > limit ? " 等 " + list.length + " 个" : "");
+    }
+
     /* ---------------- 对外查询 ---------------- */
 
-    function status(id) {
+    function status(id, state) {
         id = id || currentId;
-        var info = GAMES[id];
-        var entry = readEntry(id);
-        var remainMs = Math.max(0, entry.lockUntil - now());
+        var snap = state || readState();
+        var plays = snap.games[id] || 0;
+        var info = summarize(snap);
         return {
             id: id,
-            name: info ? info.name : id,
-            plays: entry.plays,
+            name: GAMES[id] ? GAMES[id].name : id,
+            plays: plays,
             limit: LIMIT,
-            remaining: Math.max(0, LIMIT - entry.plays),
-            locked: remainMs > 0,
-            lockUntil: entry.lockUntil,
-            remainMs: remainMs
+            remaining: Math.max(0, LIMIT - plays),
+            /* 本轮玩满 5 次即禁用，直到这一轮结束 */
+            locked: plays >= LIMIT,
+            inRound: plays > 0,
+            round: info.round,
+            played: info.played,
+            total: info.total,
+            missing: info.missing,
+            full: info.full
         };
     }
 
     function all() {
-        var list = [];
-        Object.keys(GAMES).forEach(function (id) {
-            list.push(status(id));
+        var snap = readState();
+        return ORDER.map(function (id) {
+            return status(id, snap);
         });
-        return list;
+    }
+
+    function round() {
+        return summarize(readState());
     }
 
     /* ---------------- 计数 ---------------- */
@@ -132,39 +178,100 @@
         id = id || currentId;
         if (!GAMES[id]) return null;
 
-        var entry = readEntry(id);
-        if (entry.lockUntil > now()) {
+        var snap = readState();
+        if ((snap.games[id] || 0) >= LIMIT) {
             refresh();
-            return status(id);
+            return status(id, snap);
         }
 
-        entry.plays += 1;
-        if (entry.plays >= LIMIT) {
-            entry.plays = LIMIT;
-            entry.lockUntil = now() + LOCK_MS;
+        snap.games[id] = Math.min(LIMIT, (snap.games[id] || 0) + 1);
+
+        var finishedRound = 0;
+        if (summarize(snap).done) {
+            /* 这一轮凑齐了：记下轮号，清零进入下一轮 */
+            finishedRound = snap.round;
+            snap.round = snap.round + 1;
+            snap.games = blankGames();
         }
-        writeEntry(id, entry);
+        writeState(snap);
         refresh();
 
-        var st = status(id);
-        if (st.locked && id === currentId) showSwitchPrompt(id);
+        var st = status(id, snap);
+        st.roundDone = finishedRound;
+
+        if (finishedRound) {
+            showRoundDone(finishedRound, snap.round);
+        } else if (st.locked && id === currentId && !isIndex) {
+            setTimeout(function () {
+                openLockedModal(id);
+            }, 700);
+        }
         return st;
     }
 
     /* ---------------- 小工具 ---------------- */
-
-    function fmtClock(ms) {
-        var sec = Math.max(0, Math.ceil(ms / 1000));
-        var m = Math.floor(sec / 60);
-        var s = sec % 60;
-        return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
-    }
 
     function make(tag, className, text) {
         var el = document.createElement(tag);
         if (className) el.className = className;
         if (text != null) el.textContent = text;
         return el;
+    }
+
+    /* ---------------- 首页：本轮进度面板 ---------------- */
+
+    function buildRoundPanel() {
+        if (roundPanel) return;
+        var host = document.querySelector(".wrap");
+        if (!host) return;
+
+        roundPanel = make("div", "round-panel");
+        roundPanel.setAttribute("role", "status");
+        roundPanel.innerHTML =
+            '<div class="round-line">' +
+            '  <span class="round-badge"></span>' +
+            '  <span class="round-count"></span>' +
+            "</div>" +
+            '<div class="round-bar"><i></i></div>' +
+            '<p class="round-note"></p>';
+
+        var anchor = host.querySelector(".rule") || host.querySelector("header");
+        if (anchor && anchor.parentNode === host) {
+            host.insertBefore(roundPanel, anchor.nextSibling);
+        } else {
+            host.insertBefore(roundPanel, host.firstChild);
+        }
+
+        roundPanel.__badge = roundPanel.querySelector(".round-badge");
+        roundPanel.__count = roundPanel.querySelector(".round-count");
+        roundPanel.__bar = roundPanel.querySelector(".round-bar i");
+        roundPanel.__note = roundPanel.querySelector(".round-note");
+    }
+
+    function refreshRoundPanel(state) {
+        if (!roundPanel) return;
+        var info = summarize(state);
+        roundPanel.__badge.innerHTML = "第 <b>" + info.round + "</b> 轮";
+        roundPanel.__count.innerHTML =
+            "已玩 <b>" + info.played + "</b> / " + info.total + " 个游戏";
+        roundPanel.__bar.style.width = Math.round((info.played / info.total) * 100) + "%";
+
+        var text;
+        if (info.done) {
+            text = "这一轮凑齐啦，马上进入下一轮。";
+        } else if (info.played === 0) {
+            text = "新一轮开始：14 个游戏每个至少玩 1 次，这一轮才算结束。";
+        } else {
+            text =
+                "还差 " + info.missing.length + " 个：" + names(info.missing) +
+                "。每个游戏至少玩 1 次，这一轮才算结束。";
+        }
+        if (info.full.length && !info.done) {
+            text +=
+                "　" + names(info.full) + " 本轮已玩满 " + LIMIT +
+                " 次，等这一轮结束才会重新开放。";
+        }
+        if (roundPanel.__note.textContent !== text) roundPanel.__note.textContent = text;
     }
 
     /* ---------------- 首页：卡片状态 ---------------- */
@@ -183,40 +290,46 @@
             card.__limitChip = chip;
 
             var lock = make("div", "limit-lock");
-            lock.innerHTML = "🔒<span>休息中</span>";
+            lock.innerHTML = "🔒<span>本轮已满</span>";
             cover.appendChild(lock);
 
             card.addEventListener("click", function (ev) {
                 if (status(id).locked) {
                     ev.preventDefault();
-                    openModal(id);
+                    openLockedModal(id);
                 }
             });
         });
     }
 
-    function refreshIndex() {
+    function refreshIndex(state) {
+        refreshRoundPanel(state);
         var cards = document.querySelectorAll(".card[data-game]");
         Array.prototype.forEach.call(cards, function (card) {
             var id = card.getAttribute("data-game");
             if (!GAMES[id] || !card.__limitChip) return;
-            var st = status(id);
+
+            var st = status(id, state);
             card.classList.toggle("is-locked", st.locked);
+            card.classList.toggle("is-unplayed", !st.locked && st.plays === 0);
             card.__limitChip.classList.toggle("is-locked", st.locked);
+            card.__limitChip.classList.toggle("is-unplayed", !st.locked && st.plays === 0);
+
             card.__limitChip.textContent = st.locked
-                ? "休息 " + fmtClock(st.remainMs)
-                : "剩 " + st.remaining + " 次";
-            card.setAttribute(
-                "aria-label",
-                (st.name || "游戏") +
-                    (st.locked
-                        ? "，休息中，还剩 " + fmtClock(st.remainMs)
-                        : "，还可以玩 " + st.remaining + " 次")
-            );
+                ? "本轮已满"
+                : st.plays === 0
+                    ? "本轮待玩"
+                    : "剩 " + st.remaining + " 次";
+
+            var label = (st.name || "游戏");
+            if (st.locked) label += "，本轮已玩满 5 次，等这一轮结束才会开放";
+            else if (st.plays === 0) label += "，本轮还没玩过，还可以玩 5 次";
+            else label += "，本轮还可以玩 " + st.remaining + " 次";
+            card.setAttribute("aria-label", label);
         });
     }
 
-    /* ---------------- 游戏页：剩余次数徽标 ---------------- */
+    /* ---------------- 游戏页：本轮徽标 ---------------- */
 
     function buildBadge() {
         if (isIndex || !GAMES[currentId] || badgeEl) return;
@@ -229,67 +342,69 @@
         badgeEl.__text = badgeEl.querySelector(".limit-badge-text");
     }
 
-    function refreshBadge() {
+    function refreshBadge(state) {
         if (!badgeEl) return;
-        var st = status();
+        var st = status(currentId, state);
         badgeEl.classList.toggle("is-locked", st.locked);
         badgeEl.__text.textContent = st.locked
-            ? "本游戏休息中 " + fmtClock(st.remainMs)
-            : "本游戏还能玩 " + st.remaining + " 次";
+            ? "第 " + st.round + " 轮 · 本游戏已玩满 5 次"
+            : "第 " + st.round + " 轮 · 还能玩 " + st.remaining + " 次";
     }
 
-    /* ---------------- 游戏页：锁定拦截 ---------------- */
+    /* ---------------- 游戏页：禁用拦截 ---------------- */
 
-    function buildLockScreen() {
-        var st = status();
+    function buildLockScreen(state) {
+        var st = status(currentId, state);
         if (!st.locked || lockScreen) return;
+
+        var tip = st.missing.length
+            ? "先去把还没玩过的 " + names(st.missing, 4) +
+              " 玩一遍。等这一轮 14 个游戏都玩过，全部游戏会一起重新开放。"
+            : "等这一轮结束，全部游戏会一起重新开放。";
+
         lockScreen = make("div", "limit-screen");
         lockScreen.innerHTML =
             '<div class="limit-panel" role="dialog" aria-modal="true">' +
             '  <div class="limit-icon" aria-hidden="true">🔒</div>' +
-            '  <p class="limit-kicker">GAME REST · 游戏休息</p>' +
-            '  <h2 class="limit-title">「' + st.name + "」先休息一下</h2>" +
-            '  <p class="limit-text">这个游戏已经完整玩了 5 次，要休息 15 分钟才能再玩。先去别的游戏玩一会儿，玩完回到首页再来。</p>' +
-            '  <div class="limit-count"></div>' +
-            '  <p class="limit-tip">休息结束后，这里会自动恢复。</p>' +
+            '  <p class="limit-kicker">ROUND LOCK · 本轮已满</p>' +
+            '  <h2 class="limit-title">「' + st.name + "」本轮已经玩满 5 次</h2>" +
+            '  <p class="limit-text">' + tip + "</p>" +
+            '  <div class="limit-round">第 ' + st.round + " 轮 · 已玩 " +
+            st.played + " / " + st.total + " 个游戏</div>" +
+            '  <p class="limit-tip">这一轮里它不会解锁，换别的游戏玩吧。</p>' +
             '  <div class="limit-actions">' +
-            '    <a class="limit-btn is-primary" href="' + homeHref + '">回首页挑别的游戏</a>' +
+            '    <a class="limit-btn is-primary" href="' + homeHref + '">回首页挑还没玩的游戏</a>' +
             "  </div>" +
             "</div>";
         document.body.appendChild(lockScreen);
-        lockScreen.__count = lockScreen.querySelector(".limit-count");
-        refreshLockScreen();
     }
 
-    function refreshLockScreen() {
+    function refreshLockScreen(state) {
         if (!lockScreen) return;
-        var st = status();
-        if (!st.locked) {
+        if (!status(currentId, state).locked) {
             lockScreen.remove();
             lockScreen = null;
-            return;
         }
-        lockScreen.__count.textContent = fmtClock(st.remainMs);
     }
 
-    /* ---------------- 弹层：刚刚玩满 5 次 ---------------- */
+    /* ---------------- 弹层：首页点到已禁用的游戏 ---------------- */
 
     function buildModal() {
         if (modal) return modal;
         modal = make("div", "limit-modal");
         modal.hidden = true;
         var actions = isIndex
-            ? '    <button type="button" class="limit-btn is-primary" data-act="stay">去玩别的游戏</button>'
-            : '    <a class="limit-btn is-primary" href="' + homeHref + '">回首页挑别的游戏</a>' +
+            ? '    <button type="button" class="limit-btn is-primary" data-act="stay">知道了，去玩别的</button>'
+            : '    <a class="limit-btn is-primary" href="' + homeHref + '">回首页挑还没玩的游戏</a>' +
               '    <button type="button" class="limit-btn" data-act="stay">留在这里</button>';
         modal.innerHTML =
             '<div class="limit-panel" role="dialog" aria-modal="true">' +
             '  <div class="limit-icon" aria-hidden="true">🔒</div>' +
-            '  <p class="limit-kicker">GAME REST · 游戏休息</p>' +
+            '  <p class="limit-kicker">ROUND LOCK · 本轮已满</p>' +
             '  <h2 class="limit-title"></h2>' +
             '  <p class="limit-text"></p>' +
-            '  <div class="limit-count"></div>' +
-            '  <p class="limit-tip">先去玩玩别的游戏，过一会儿回到首页，就能看到它恢复。</p>' +
+            '  <div class="limit-round"></div>' +
+            '  <p class="limit-tip">这一轮里它不会解锁；等 14 个游戏都玩过一遍，全部游戏一起重新开放。</p>' +
             '  <div class="limit-actions">' +
             actions +
             "  </div>" +
@@ -301,20 +416,25 @@
         });
         modal.__title = modal.querySelector(".limit-title");
         modal.__text = modal.querySelector(".limit-text");
-        modal.__count = modal.querySelector(".limit-count");
+        modal.__round = modal.querySelector(".limit-round");
         return modal;
     }
 
-    function openModal(id, canStay) {
+    function openLockedModal(id) {
         var m = buildModal();
         var st = status(id);
         modalId = id;
-        var stayBtn = m.querySelector("[data-act=stay]");
-        if (stayBtn) stayBtn.hidden = canStay === false;
-        m.__title.textContent = "「" + st.name + "」正在休息";
-        m.__text.textContent =
-            "这个游戏已经完整玩了 5 次，要休息 15 分钟。趁这会儿去玩玩别的游戏，玩完回到首页，再来这里看倒计时。";
-        m.__count.textContent = fmtClock(st.remainMs);
+
+        m.__title.textContent = "「" + st.name + "」本轮已经玩满 5 次";
+        if (st.missing.length) {
+            m.__text.textContent =
+                "先玩一下还没玩过的游戏：" + names(st.missing, 5) +
+                "。等这一轮 14 个游戏每个都至少玩过 1 次，全部游戏就一起重新开放。";
+        } else {
+            m.__text.textContent = "这一轮的游戏都玩过了，下一轮全部重新开放。";
+        }
+        m.__round.textContent =
+            "第 " + st.round + " 轮 · 已玩 " + st.played + " / " + st.total + " 个游戏";
         m.hidden = false;
     }
 
@@ -323,46 +443,67 @@
         modalId = "";
     }
 
-    function refreshModal() {
+    function refreshModal(state) {
         if (!modal || modal.hidden || !modalId) return;
-        var st = status(modalId);
-        if (!st.locked) {
-            closeModal();
-            return;
-        }
-        modal.__count.textContent = fmtClock(st.remainMs);
+        if (!status(modalId, state).locked) closeModal();
     }
 
-    /* 玩满 5 次时，在游戏页提示换游戏 */
-    function showSwitchPrompt(id) {
-        if (isIndex) return;
-        var st = status(id);
-        if (!st.locked) return;
-        setTimeout(function () {
-            openModal(id, false);
-        }, 700);
+    /* ---------------- 弹层：这一轮完成 ---------------- */
+
+    function showRoundDone(finishedRound, nextRound) {
+        if (!doneModal) {
+            doneModal = make("div", "limit-modal limit-modal-done");
+            doneModal.hidden = true;
+            doneModal.innerHTML =
+                '<div class="limit-panel" role="dialog" aria-modal="true">' +
+                '  <div class="limit-icon" aria-hidden="true">🎉</div>' +
+                '  <p class="limit-kicker">ROUND CLEAR · 本轮完成</p>' +
+                '  <h2 class="limit-title"></h2>' +
+                '  <p class="limit-text">14 个游戏都至少玩过一次，这一轮结束了。所有游戏重新开放，次数全部回到 5 次。</p>' +
+                '  <div class="limit-round"></div>' +
+                '  <div class="limit-actions">' +
+                '    <button type="button" class="limit-btn is-primary" data-act="stay">接着玩</button>' +
+                '    <a class="limit-btn" href="' + homeHref + '">回首页看看</a>' +
+                "  </div>" +
+                "</div>";
+            document.body.appendChild(doneModal);
+            doneModal.querySelector("[data-act=stay]").addEventListener("click", function () {
+                doneModal.hidden = true;
+            });
+            doneModal.addEventListener("click", function (ev) {
+                if (ev.target === doneModal) doneModal.hidden = true;
+            });
+            doneModal.__title = doneModal.querySelector(".limit-title");
+            doneModal.__round = doneModal.querySelector(".limit-round");
+        }
+        doneModal.__title.textContent = "第 " + finishedRound + " 轮，全部玩过啦！";
+        doneModal.__round.textContent = "现在是第 " + nextRound + " 轮";
+        doneModal.hidden = false;
     }
 
     /* ---------------- 刷新 ---------------- */
 
     function refresh() {
+        var state = readState();
         if (isIndex) {
-            refreshIndex();
+            refreshIndex(state);
         } else {
-            refreshBadge();
-            refreshLockScreen();
+            refreshBadge(state);
+            refreshLockScreen(state);
+            if (!lockScreen) buildLockScreen(state);
         }
-        refreshModal();
+        refreshModal(state);
     }
 
     /* ---------------- 初始化 ---------------- */
 
     function init() {
         if (isIndex) {
+            buildRoundPanel();
             buildIndex();
         } else {
             buildBadge();
-            buildLockScreen();
+            buildLockScreen(readState());
         }
         refresh();
         setInterval(refresh, 1000);
@@ -379,8 +520,8 @@
         count: count,
         status: status,
         all: all,
+        round: round,
         limit: LIMIT,
-        lockMs: LOCK_MS,
         currentGame: currentId
     };
 

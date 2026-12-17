@@ -1,7 +1,63 @@
 /* ============================================================
- * limit.css —— 单游戏局数上限与冷却的界面样式
+ * limit.css —— 分轮次限次的界面样式
  * 与 index.css / playclock.css 同一套咖啡金配色
  * ============================================================ */
+
+/* ---------- 首页：本轮进度面板 ---------- */
+.round-panel {
+    margin-top: 18px;
+    padding: 14px 18px 15px;
+    border: 1px solid rgba(216, 176, 115, 0.26);
+    border-radius: 14px;
+    background: linear-gradient(160deg, rgba(255, 236, 200, 0.07), rgba(255, 236, 200, 0.03));
+}
+
+.round-line {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 13.5px;
+    letter-spacing: 0.04em;
+    color: #cfb489;
+}
+
+.round-badge {
+    font-weight: 600;
+    color: #f0dcb8;
+}
+
+.round-badge b,
+.round-count b {
+    font-size: 17px;
+    font-weight: 700;
+    color: #e8c48c;
+}
+
+.round-bar {
+    margin-top: 10px;
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(255, 236, 200, 0.12);
+    overflow: hidden;
+}
+
+.round-bar i {
+    display: block;
+    width: 0;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #a9834b, #e0bd85);
+    transition: width 0.4s ease;
+}
+
+.round-note {
+    margin-top: 10px;
+    font-size: 12.5px;
+    line-height: 1.85;
+    color: #a8947f;
+}
 
 /* ---------- 首页卡片：右上角次数胶囊 ---------- */
 .limit-chip {
@@ -25,6 +81,21 @@
     color: #ffb27a;
     border-color: rgba(255, 159, 122, 0.5);
     background: rgba(38, 18, 10, 0.7);
+}
+
+.limit-chip.is-unplayed {
+    color: #f0d29b;
+    border-color: rgba(224, 189, 133, 0.55);
+    background: rgba(58, 40, 22, 0.72);
+}
+
+/* ---------- 首页卡片：本轮还没玩过 ---------- */
+.card.is-unplayed {
+    border-color: rgba(201, 165, 107, 0.42);
+}
+
+.card.is-unplayed .card-cover img {
+    filter: saturate(1.04);
 }
 
 /* ---------- 首页卡片：锁定时整体压暗 ---------- */
@@ -171,6 +242,27 @@
     font-size: 12.5px;
     line-height: 1.9;
     color: #b3a091;
+}
+
+.limit-round {
+    margin-top: 14px;
+    padding: 7px 12px;
+    display: inline-block;
+    font-size: 12.5px;
+    letter-spacing: 0.06em;
+    color: #e8c48c;
+    background: rgba(201, 165, 107, 0.1);
+    border: 1px solid rgba(201, 165, 107, 0.26);
+    border-radius: 999px;
+}
+
+.limit-modal-done .limit-panel {
+    border-color: rgba(224, 189, 133, 0.6);
+    box-shadow: 0 30px 70px -30px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(224, 189, 133, 0.25) inset;
+}
+
+.limit-modal-done .limit-icon {
+    font-size: 34px;
 }
 
 .limit-count {
