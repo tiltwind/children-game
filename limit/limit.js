@@ -42,7 +42,8 @@
         "1024": { name: "1024 陶片牌局" },
         sailing: { name: "碧海扬帆" },
         "idiom-chain": { name: "成语接龙" },
-        "planet-merge": { name: "星球吞噬" }
+        "planet-merge": { name: "星球吞噬" },
+        "math-island": { name: "风铃岛" }
     };
 
     var ORDER = Object.keys(GAMES);
@@ -260,7 +261,7 @@
         if (info.done) {
             text = "这一轮凑齐啦，马上进入下一轮。";
         } else if (info.played === 0) {
-            text = "新一轮开始：14 个游戏每个至少玩 1 次，这一轮才算结束。";
+            text = "新一轮开始：" + TOTAL + " 个游戏每个至少玩 1 次，这一轮才算结束。";
         } else {
             text =
                 "还差 " + info.missing.length + " 个：" + names(info.missing) +
@@ -359,7 +360,7 @@
 
         var tip = st.missing.length
             ? "先去把还没玩过的 " + names(st.missing, 4) +
-              " 玩一遍。等这一轮 14 个游戏都玩过，全部游戏会一起重新开放。"
+              " 玩一遍。等这一轮 " + TOTAL + " 个游戏都玩过，全部游戏会一起重新开放。"
             : "等这一轮结束，全部游戏会一起重新开放。";
 
         lockScreen = make("div", "limit-screen");
@@ -404,7 +405,7 @@
             '  <h2 class="limit-title"></h2>' +
             '  <p class="limit-text"></p>' +
             '  <div class="limit-round"></div>' +
-            '  <p class="limit-tip">这一轮里它不会解锁；等 14 个游戏都玩过一遍，全部游戏一起重新开放。</p>' +
+            '  <p class="limit-tip">这一轮里它不会解锁；等 ' + TOTAL + ' 个游戏都玩过一遍，全部游戏一起重新开放。</p>' +
             '  <div class="limit-actions">' +
             actions +
             "  </div>" +
@@ -429,7 +430,7 @@
         if (st.missing.length) {
             m.__text.textContent =
                 "先玩一下还没玩过的游戏：" + names(st.missing, 5) +
-                "。等这一轮 14 个游戏每个都至少玩过 1 次，全部游戏就一起重新开放。";
+                "。等这一轮 " + TOTAL + " 个游戏每个都至少玩过 1 次，全部游戏就一起重新开放。";
         } else {
             m.__text.textContent = "这一轮的游戏都玩过了，下一轮全部重新开放。";
         }
@@ -459,7 +460,7 @@
                 '  <div class="limit-icon" aria-hidden="true">🎉</div>' +
                 '  <p class="limit-kicker">ROUND CLEAR · 本轮完成</p>' +
                 '  <h2 class="limit-title"></h2>' +
-                '  <p class="limit-text">14 个游戏都至少玩过一次，这一轮结束了。所有游戏重新开放，次数全部回到 5 次。</p>' +
+                '  <p class="limit-text">' + TOTAL + ' 个游戏都至少玩过一次，这一轮结束了。所有游戏重新开放，次数全部回到 5 次。</p>' +
                 '  <div class="limit-round"></div>' +
                 '  <div class="limit-actions">' +
                 '    <button type="button" class="limit-btn is-primary" data-act="stay">接着玩</button>' +
