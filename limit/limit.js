@@ -43,7 +43,8 @@
         sailing: { name: "碧海扬帆" },
         "idiom-chain": { name: "成语接龙" },
         "planet-merge": { name: "星球吞噬" },
-        "math-island": { name: "风铃岛" }
+        "math-island": { name: "风铃岛" },
+        "science-town": { name: "万物修理铺" }
     };
 
     var ORDER = Object.keys(GAMES);

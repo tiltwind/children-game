@@ -1,0 +1,132 @@
+* {box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body {margin:0;background:radial-gradient(ellipse at top,#493222,transparent 70%),#191310;color:#fff1db;font:17px/1.55 "PingFang SC","Microsoft YaHei",sans-serif;min-height:100vh}
+#town {max-width:1150px;margin:auto;padding:14px 24px 155px}
+#town header,.title,.controls,.level,.logs {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#town header {margin-bottom:16px}
+#town button,#town a {color:#ffe9c6;cursor:pointer;background:#493426;border:1px solid #795839;border-radius:13px;font:inherit;font-weight:650;min-height:44px;padding:8px 15px;text-decoration:none;transition:transform .16s,background .16s;touch-action:manipulation}
+#town button:hover:enabled,#town a:hover {transform:translateY(-2px);background:#684631;border-color:#fec465}
+#town :focus-visible {outline:3px solid #7efbe6;outline-offset:2px}
+#town button:active:enabled {transform:translateY(2px)}
+#town button:disabled {opacity:.55;cursor:default}
+#town .primary {color:#48280c;background:linear-gradient(#ffe396,#ffba48);border-color:#ffda88;box-shadow:0 3px #a85821}
+#town .primary:enabled:hover {background:#ffe89e}
+#town .selected,#town .selected:enabled:hover {color:#fff;background:#116c61;border-color:#72ecce}
+#score {margin-left:auto;font:bold 19px Menlo,monospace}
+#town b,#score,.level span,.reward strong {color:#ffcd74}
+#town .hero {position:relative;isolation:isolate;overflow:hidden;border-radius:26px;border:1px solid #a67947;background:#193f38;padding:28px 4%;box-shadow:0 10px 25px #10090455}
+.hero:before {content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#102f2e 20%,#113634ee 36%,transparent 63%),url(../covers/science-town.jpg) 100% 42%/60% auto no-repeat}
+.hero>div {max-width:48%}
+#town h1,#town h2,#town h3,#town p {margin:10px 0}
+#town h1 {color:#fff3cc;font-size:clamp(36px,5vw,62px);letter-spacing:.05em;line-height:1.15;text-shadow:0 4px #975021,0 7px 9px #26120380}
+#town .hero p {margin:14px 0 20px}
+#town .grid {display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:20px}
+#town section {min-width:0;background:linear-gradient(135deg,#412f22,#291e18);border:1px solid #735138;padding:18px;border-radius:22px;box-shadow:0 8px 16px #1609004a}
+#town .illustration {background-image:url(chapters.jpg);background-size:100% auto;aspect-ratio:3.08;border-radius:16px;background-position:center top}
+#town .z1 {background-position:center}
+#town .z2 {background-position:center bottom}
+#town .grid .illustration,#town .reward .illustration {margin:-18px -18px 16px;border-radius:21px 21px 0 0}
+#town .grid h2,.title {display:flex;align-items:center;justify-content:space-between}
+#town small,#town footer {font-size:15px;color:#e8cba8;font-weight:500}
+#town footer {text-align:center;margin:22px 0}
+#town .level {width:100%;margin-top:10px;padding:12px 10px;gap:7px;flex-wrap:nowrap}
+.level b {font:16px Menlo,monospace}
+.level span {margin-left:auto;font-size:15px}
+.title h2 {font-size:clamp(21px,3vw,30px)}
+.work {display:grid;grid-template-columns:1.48fr 1fr;align-items:start;gap:20px}
+#town .work h2 {font-size:22px;line-height:1.45;margin-top:0}
+.work .illustration {margin-bottom:10px}
+#board {border-radius:20px;overflow:hidden;border:3px solid #b17d45}
+#board svg {display:block;width:100%}
+.direct {touch-action:none;cursor:grab}
+.controls {justify-content:center;padding-top:16px}
+.talk {padding:12px 12px 12px 69px;position:relative;border-radius:16px;background:#fff1cb;color:#58341d;margin:8px 0 16px;min-height:69px;display:flex;align-items:center}
+.talk:before {content:"";position:absolute;left:8px;width:50px;height:50px;background:url(../covers/science-town.jpg) 43% 30%/245% auto;border-radius:50%;border:2px solid #d59545}
+#town .choice {display:block;width:100%;text-align:left;margin-top:10px}
+#town .hint {font-size:16px;border:none;background:transparent;text-decoration:underline;margin-top:8px}
+.logs {gap:7px;margin:12px 0}
+.logs span {background:#23160e;padding:6px 10px;border-radius:9px;color:#ffd89c}
+#town .logs button {font-size:16px;padding:8px 12px}
+.reward {max-width:620px;text-align:center;margin:20px auto}
+.reward strong {font-size:36px;letter-spacing:3px}
+#town .reward button {margin:6px}
+.lift {animation:lift .35s ease-out}
+.ride {animation:approach .61333s linear,brake var(--time) .61333s cubic-bezier(.333333,.666667,.666667,1)}
+.pull {animation:pull 1.4s linear}
+.photo {vertical-align:middle;width:74px;margin-right:8px}
+#town #listen {font-size:15px;padding:6px 10px}
+@keyframes pull {from{transform:translateX(var(--start))}to{transform:none}}
+@keyframes approach {from{transform:translateX(var(--start))}to{transform:translateX(var(--release))}}
+@keyframes lift {from{transform:translateY(224px)}}
+@keyframes brake {from{transform:translateX(var(--release))}to{transform:none}}
+.frozen * {animation-play-state:paused!important}
+@media(max-width:1000px) {
+    #town {padding:10px 14px 145px}
+    #town .grid {gap:12px}
+    #town .grid .level {font-size:16px;padding:9px 6px;gap:4px}
+    #town .grid section {padding:10px}
+    #town .grid .illustration {margin:-10px -10px 8px}
+    .work {grid-template-columns:1.2fr 1fr;gap:12px}
+}
+@media(max-width:830px) {
+    #town {max-width:650px}
+    .work,#town .grid {grid-template-columns:1fr;gap:12px}
+    #town header {gap:6px;margin-bottom:8px}
+    #town header button,#town header a {font-size:15px;padding:6px 9px}
+    #town .hero {padding:20px 14px}
+    .hero:before {background:linear-gradient(90deg,#123331 10%,#123331b0 45%,transparent 78%),url(../covers/science-town.jpg) 125% 45%/82% auto no-repeat}
+    .hero>div {max-width:58%}
+    .hero b {font-size:14px}
+    #town .hero p {font-size:16px}
+    #town .grid .level {padding:10px;font-size:17px}
+    #town .work section {padding:12px}
+    .controls {gap:6px;padding-top:10px}
+    #town .controls button {padding:6px 10px}
+    #town .work h2 {font-size:20px}
+    .title {gap:3px}
+    .title b {font-size:15px}
+}
+@media(max-width:540px) {
+    #town {padding:8px 10px 140px}
+    #town .hero {padding:16px}
+    .hero>div {max-width:100%}
+    .hero:before {background:linear-gradient(0deg,#133932 12%,transparent 62%),linear-gradient(90deg,#133932 14%,transparent 85%),url(../covers/science-town.jpg) 140% top/86% auto no-repeat}
+    #town .hero b {font-size:13px}
+    #town .hero p {max-width:55%;margin:12px 0}
+    #town h1 {font-size:32px}
+    #score {font-size:16px;min-width:24%;text-align:right}
+    #music {margin-left:auto}
+    #town .logs button {font-size:15px}
+}
+@media(prefers-reduced-motion:reduce) {
+    #town * {animation:none;transition:none}
+}
+@media (max-width:1350px), (max-height:850px) {
+    body .pc-badge, body .gate-badge, body .limit-badge {
+        bottom:4px; min-width:0; height:44px; padding:4px 7px; gap:3px; opacity:1; background:#241812;
+    }
+    body .pc-badge { left:5px; }
+    body .gate-badge { left:155px; }
+    body .limit-badge { right:5px; }
+    #town { padding-bottom:58px; }
+    html { scroll-padding-bottom:52px; }
+}
+@media (max-width:510px) {
+    body .gate-badge { left:32%; }
+    body .pc-icon,body .limit-badge-icon,body .gate-badge-mark { display:none; }
+    body .pc-copy { gap:3px; }
+    body .gate-badge-label,body .pc-label,body .limit-badge-text { font-size:11px; }
+    body .gate-badge-time,body .pc-time { font-size:13px; }
+}
+@media (max-width:370px) {
+    body .gate-badge-label { display:none; }
+    body .gate-badge-mark { display:inline; }
+    body .gate-badge { left:33%; }
+}
+.ray {animation:beam .65s linear infinite}
+@keyframes beam {to{stroke-dashoffset:-60}}
+.force,.paving,.paving>div {display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
+.paving {gap:16px}
+.diff {color:#ffe2a1;text-align:center}
+@media(prefers-reduced-motion:reduce) {.ray {animation:none}}
+.trail {animation:appear .08s backwards}
+@keyframes appear {from{opacity:0}to{opacity:1}}
